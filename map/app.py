@@ -854,7 +854,8 @@ def draw(d):
     # route: [[lon, lat, name], …] take-off base → destination (Coronet: from the jet's own ACARS flight plan). The frame then shows the whole
     # route, both ends get a white square + name, and a thin dashed line joins them (the owner 2 Dec 2026: GOLD74 map showed 9 min off Pease and "don't mean shit")
     route = []
-    for q in (d.get('route') or [])[:6]:
+    rr = d.get('route')   # 2 Dec 2026: the bot also has a {from, to} route object; only a list of points is a route here (a dict gave HTTP 400 → FR24 page shots)
+    for q in (rr if isinstance(rr, list) else [])[:6]:
         try:
             rlo, rla = float(q[0]), float(q[1])
             if abs(rla) < 85 and abs(rlo) <= 180 and not (abs(rla) < 0.01 and abs(rlo) < 0.01):
