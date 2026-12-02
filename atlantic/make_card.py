@@ -50,7 +50,8 @@ tr:last-child td{border-bottom:2px solid var(--rule)}
 
 def build(d):
     rows = sorted(d["rows"], key=lambda r: (-(r[1] + r[2]), -r[1], r[0]))
-    tk = [r for r in rows if r[0].upper().startswith("KC-")]
+    TANKERS = ("KC-135R", "KC-46A")  # Reza 2 Dec 2026: only these two are grouped + tagged
+    tk = [r for r in rows if r[0].upper() in TANKERS]
     if tk:  # tankers together, under the first (biggest) tanker
         i = rows.index(tk[0]); rest = [r for r in rows if r not in tk]
         rows = rest[:i] + tk + rest[i:]
@@ -58,7 +59,7 @@ def build(d):
     def cell(v):
         return '<td class="n z">—</td>' if not v else f'<td class="n">{v}</td>'
     def tr(r):
-        tag = ' <span class="tag">TANKER</span>' if r[0].upper().startswith("KC-") else ''
+        tag = ' <span class="tag">TANKER</span>' if r[0].upper() in ("KC-135R", "KC-46A") else ''
         return f"<tr><td>{H.escape(r[0])}{tag}</td>{cell(r[1])}{cell(r[2])}</tr>"
     head = "<tr><th>AIRCRAFT</th><th>US → EUR</th><th>EUR → US</th></tr>"
     if not rows:
