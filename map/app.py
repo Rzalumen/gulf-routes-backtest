@@ -173,9 +173,26 @@ PLACES = [
 # Iran, Iraq, Saudi Arabia etc. where the hand list above has nothing (the owner 25 Oct 2026). Names already in PLACES are skipped.
 _HAND = {(round(lo), round(la)) for _, lo, la, _l in PLACES}
 CITIES = [(c[0], c[1], c[2]) for c in json.load(open(os.path.join(HERE, 'cities.json'))) if (round(c[1]), round(c[2])) not in _HAND]
+# North America (the owner 2 Dec 2026 "Where is fucking cities names": the list above stops at the Atlantic, so maps over the US / Canada had none)
+_NA = [(c[0], c[1], c[2], 0) for c in json.load(open(os.path.join(HERE, 'cities_na.json'))) if (round(c[1]), round(c[2])) not in _HAND]
+CITIES += [(c[0], c[1], c[2]) for c in _NA]
+# US / Canada / Greenland air bases (Coronet jump-off and tanker / airlift bases), drawn like the bases above; kept out of _HAND so they never hide a city
+US_BASES = [('Pease', -70.823, 43.078, 0), ('McGuire', -74.592, 40.016, 0), ('Westover', -72.535, 42.194, 1), ('Dover AFB', -75.466, 39.130, 0),
+            ('Andrews', -76.867, 38.811, 1), ('Langley', -76.360, 37.083, 0), ('Seymour Johnson', -77.961, 35.339, 0), ('Pope', -79.015, 35.171, 1),
+            ('JB Charleston', -80.040, 32.899, 1), ('Shaw', -80.473, 33.973, 1), ('Robins', -83.592, 32.640, 0), ('MacDill', -82.521, 27.849, 1),
+            ('Eglin', -86.525, 30.483, 0), ('Barksdale', -93.663, 32.502, 0), ('Little Rock AFB', -92.150, 34.917, 0), ('Scott', -89.835, 38.545, 0),
+            ('Whiteman', -93.548, 38.730, 1), ('McConnell', -97.268, 37.622, 0), ('Tinker', -97.387, 35.415, 1), ('Altus', -99.267, 34.667, 0),
+            ('Dyess', -99.855, 32.421, 0), ('Grand Forks AFB', -97.401, 47.961, 0), ('Minot AFB', -101.358, 48.416, 1), ('Ellsworth', -103.104, 44.145, 0),
+            ('Hill', -111.973, 41.124, 0), ('Nellis', -115.034, 36.236, 0), ('Luke', -112.383, 33.535, 1), ('March', -117.259, 33.881, 0),
+            ('Travis', -121.927, 38.263, 0), ('Fairchild', -117.656, 47.615, 1), ('JB Lewis-McChord', -122.476, 47.138, 1), ('Selfridge', -82.835, 42.608, 0),
+            ('Goose Bay', -60.426, 53.319, 0), ('Pituffik', -68.703, 76.531, 0)]
 BASES = {'Mildenhall', 'Lakenheath', 'Fairford', 'Brize Norton', 'Ramstein', 'Spangdahlem', 'Aviano', 'Sigonella', 'Rota', 'Morón',
          'Lajes', 'Istres', 'Souda Bay', 'Akrotiri', 'Incirlik', 'Muwaffaq Salti', 'Prince Sultan AB', 'Al Udeid', 'Al Dhafra',
          'Diego Garcia', 'Djibouti'}
+BASES.update(b[0] for b in US_BASES)
+# label order: hand list, regional cities, then North America: big cities (450k+) before the bases, smaller towns after, so a wide US map names
+# cities first (the owner 2 Dec 2026). Maps outside North America draw exactly as before (the extra names are off the picture).
+LABEL_PTS = PLACES + [(c[0], c[1], c[2], 0) for c in CITIES[:len(CITIES) - len(_NA)]] + _NA[:52] + US_BASES + _NA[52:]
 
 COUNTRIES = [
     ('TURKEY', 33.5, 38.8), ('SYRIA', 38.6, 35.0), ('IRAQ', 43.0, 32.4), ('JORDAN', 37.1, 30.6), ('EGYPT', 29.0, 27.8),
@@ -834,6 +851,20 @@ def draw(d):
     track = [(float(p[0]), float(p[1])) for p in raw]
     alts = [(p[2] if len(p) > 2 else None) for p in raw]
     gaps = [bool(len(p) > 3 and p[3]) for p in raw]
+    # route: [[lon, lat, name], …] take-off base → destination (Coronet: from the jet's own ACARS flight plan). The frame then shows the whole
+    # route, both ends get a white square + name, and a thin dashed line joins them (the owner 2 Dec 2026: GOLD74 map showed 9 min off Pease and "don't mean shit")
+    route = []
+    for q in (d.get('route') or [])[:6]:
+        try:
+            rlo, rla = float(q[0]), float(q[1])
+            if abs(rla) < 85 and abs(rlo) <= 180 and not (abs(rla) < 0.01 and abs(rlo) < 0.01):
+                route.append((rlo, rla, str(q[2])[:40] if len(q) > 2 and q[2] else ''))
+        except (TypeError, ValueError, IndexError):
+            pass
+    if route and not d.get('bbox') and not d.get('others'):
+        los = [q[0] for q in route] + [track[-1][0]]; las = [q[1] for q in route] + [track[-1][1]]
+        cxr, cyr, hwr, hhr = (min(los) + max(los)) / 2, (min(las) + max(las)) / 2, (max(los) - min(los)) / 2 * 0.78, (max(las) - min(las)) / 2 * 0.78
+        d['bbox'] = [cxr - hwr, cyr - hhr, cxr + hwr, cyr + hhr]   # frame() zooms out one level from this box (x2), so ~1.55x the route: both ends well inside
     panel = d.get('panel')
     others = [o for o in (d.get('others') or []) if o.get('track')]  # group alert: wingmen flying with the lead (the owner 25 Oct 2026, DEXTER1/2)
     # "Also airborne nearby" planes: small numbered pins matching the alert's numbered list (the owner 26 Oct 2026)
@@ -908,10 +939,23 @@ def draw(d):
     for o in near:
         nx, ny = merc_xy(o['lon'], o['lat'])
         _block(nx, ny, 60, 60, False)
+    if len(route) >= 2:
+        (ax0, ay0), (ax1, ay1) = merc_xy(route[0][0], route[0][1]), merc_xy(route[-1][0], route[-1][1])
+        ax.plot([ax0, ax1], [ay0, ay1], color='#ffffff', lw=1.4, alpha=0.55, ls=(0, (6, 4)), zorder=4.5)
+    for rlo, rla, rnm in route:
+        rx, ry = merc_xy(rlo, rla)
+        if not (X0 < rx < X1 and Y0 < ry < Y1):
+            continue
+        if math.hypot(rx - merc_xy(*track[-1])[0], ry - merc_xy(*track[-1])[1]) < span * 0.04:
+            continue   # the plane sits on this end already: its own tag and the name beside it say where it is
+        ax.plot(rx, ry, 's', ms=8, color='#ffffff', markeredgecolor='#000000', markeredgewidth=0.8, zorder=8)
+        if rnm:
+            ax.text(rx + span * 0.012, ry + span * 0.006, rnm, color='#ffffff', fontsize=12, fontweight='bold', ha='left', va='bottom', zorder=8, path_effects=halo)
+            _block(rx + (len(rnm) * 8) / 2 * (X1 - X0) / ax.bbox.width, ry + span * 0.012, len(rnm) * 9 + 24, 30, False)
     # the city the plane is over is always named, beside the plane (the owner 26 Oct 2026: IRAN02 over Tehran showed no Tehran)
     under = None
     _lo, _la = track[-1]; _bd = 40.0
-    for c in [(p[0], p[1], p[2]) for p in PLACES] + [(c[0], c[1], c[2]) for c in CITIES]:
+    for c in [(p[0], p[1], p[2]) for p in PLACES + US_BASES] + [(c[0], c[1], c[2]) for c in CITIES]:
         _d = math.hypot((c[1] - _lo) * 111.32 * math.cos(math.radians(_la)), (c[2] - _la) * 110.57)
         if _d < _bd:
             _bd, under = _d, c[0]
@@ -920,7 +964,7 @@ def draw(d):
         ax.text(ux, uy, under, color='#e6ebef', fontsize=12, fontweight='bold', ha='left', va='bottom', zorder=9, path_effects=halo)
         _block(ux + (len(under) * 8) / 2 * (X1 - X0) / ax.bbox.width, uy + span * 0.01, len(under) * 9 + 10, 22, False)
     shown = 0
-    for n, lo, la, left in PLACES + [(c[0], c[1], c[2], 0) for c in CITIES]:
+    for n, lo, la, left in LABEL_PTS:
         if shown >= 24:
             break
         if n == under:
@@ -1455,7 +1499,7 @@ def _base_map(ax, X0, X1, Y0, Y1, span, labels=True, avoid=None):
     ax.add_collection(LineCollection(segs, colors=S['border'], linewidths=0.9, linestyles=(0, (4, 3)), zorder=2), autolim=False)
     if labels:
         _PLACED.clear(); shown = 0
-        for n, lo, la, left in PLACES + [(c[0], c[1], c[2], 0) for c in CITIES]:   # + regional cities, like the alert maps
+        for n, lo, la, left in LABEL_PTS:   # + regional cities, like the alert maps
             if shown >= 16:
                 break
             x, y = merc_xy(lo, la)
