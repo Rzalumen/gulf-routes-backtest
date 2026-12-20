@@ -32,7 +32,7 @@ h1{font:800 54px/.95 'BC';margin-top:12px;letter-spacing:.01em}
 .chart{position:absolute;left:40px;top:222px;width:650px;height:540px}
 .side{position:absolute;left:720px;top:222px;width:296px}
 .side h2{font:800 23px/1 'BC';letter-spacing:.06em;color:#c0392b;border-bottom:2px solid #c0392b;padding-bottom:8px;display:flex;gap:8px;align-items:center}
-.row{display:flex;justify-content:space-between;font:600 27px/1 'BC';padding:8px 0;border-bottom:1px solid #253028}
+.row{display:flex;justify-content:space-between;font:600 25px/1 'BC';padding:6px 0;border-bottom:1px solid #253028}
 .row b{font:600 24px/1 'PM'}
 .row.dim{color:#7d877e}
 .note{font:400 14px/1.4 'PM';color:#9aa39b;margin-top:14px}
