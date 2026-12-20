@@ -30,7 +30,7 @@ jobs:
                && python3 -c 'import json,sys; d=json.load(open("osm.json")); sys.exit(0 if d.get("elements") and "error" not in d.get("remark","") else 1)'; then
               ok=1; echo "OSM from $u"; break
             fi
-            echo "no usable OSM from $u:"; head -c 300 osm.json 2>/dev/null; echo
+            echo "no usable OSM from $u:"; head -c 300 osm.json 2>/dev/null || true; echo
           done
           [ -n "$ok" ]
           ls -la flares.csv osm.json
