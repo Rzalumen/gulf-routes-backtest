@@ -115,7 +115,6 @@ date_utc,time_utc,kind,number,place,source,ref
 2026-09-13,,missile,1,sirik,shin,2099230015955038587
 2026-09-14,,missile,1,,shin,2099373819425067350
 2026-09-15,,drone,1,,shin,2099886026399293680
-2026-09-23,,drone,8,,shin,2102723360778240220
 2026-09-24,,missile,2,sirik-homorzgan,shin,2103225986774913101
 2026-09-25,,missile,1,,shin,2103451593165226446
 2026-09-26,,air_defense,1,hormozgan-declared-red-alert,shin,2103786284804149437
@@ -137,7 +136,6 @@ date_utc,time_utc,kind,number,place,source,ref
 2026-10-19,,missile,1,western,shin,2112118876104274224
 2026-10-20,,air_defense,1,,shin,2112632641438597378
 2026-10-21,22:01,missile,1,,shin,2113030661447512189
-2026-10-21,,air_defense,1,,shin,2112958671537758258
 2026-10-23,,missile,1,,shin,2113625590314205275
 2026-10-23,,missile,1,abhar-zanjan,shin,2113613072912810148
 2026-10-24,,missile,1,al-mahdi-base-might-be-missile-test-launch-urmia-west-azerbaijan,shin,2114052528794988983
@@ -153,7 +151,6 @@ date_utc,time_utc,kind,number,place,source,ref
 2026-11-01,09:30,missile,1,qom,shin,2116887535309713710
 2026-11-01,,missile,1,shiraz-this-morning-fars,shin,2116902962949697634
 2026-11-02,06:08,missile,1,,shin,2117192005633647035
-2026-11-02,20:40,missile,2,hadishahr-jolfta-road,shin,2117362128474546325
 2026-11-02,,air_defense,1,omidiyeh,shin,2117362279251333525
 2026-11-02,,air_defense,1,qeshm-was-targeted,shin,2117360551130989040
 2026-11-02,,missile,1,ahvaz,shin,2117359070726299796
@@ -285,7 +282,7 @@ date_utc,time_utc,kind,number,place,source,ref
 2026-11-23,,air_defense,1,ramhormoz,shin,2124912981003608301
 2026-11-23,,missile,1,ramadan-neighborhood-ahvaz-just-now,shin,2124865224553496596
 2026-11-23,,missile,1,urmia-west-azerbaijan,shin,2124865178772591099
-2026-11-23,,missile,10,ahvaz,shin,2124864373600452787
+2026-11-23,,missile,1,ahvaz,shin,2124864373600452787
 2026-11-23,,missile,1,ahvaz,shin,2124861881693212760
 2026-11-23,,missile,2,qorveh-kurdistan,shin,2124861466285113529
 2026-11-23,,missile,1,ahvaz,shin,2124861420613308682
@@ -393,7 +390,6 @@ date_utc,time_utc,kind,number,place,source,ref
 2026-11-28,19:51,missile,1,jask,shin,2126769098138763297
 2026-11-28,20:03,drone,1,omidiyeh,shin,2126769424057118769
 2026-11-28,20:52,missile,1,jask,shin,2126781717008580844
-2026-11-28,,missile,2,,shin,2126767548662157813
 2026-11-28,,missile,1,saqqez-kurdistan,shin,2126674323779756268
 2026-11-29,03:57,missile,1,,shin,2126889308472680887
 2026-11-29,13:34,missile,1,saqqez,shin,2127049556797919305
@@ -509,7 +505,7 @@ date_utc,time_utc,kind,number,place,source,ref
 2026-12-02,20:31,missile,2,jask,shin,2128226782578897078
 2026-12-02,20:46,drone,1,omidiyeh,shin,2128229848745234743
 2026-12-02,,air_defense,1,behbahan-intensified-over-the-past,shin,2128231471794049280
-2026-12-02,,missile,610,jask,shin,2128066092694192284
+2026-12-02,,missile,2,jask,shin,2128066092694192284
 2026-12-03,04:48,missile,2,jask,shin,2128351269454540923
 2026-12-03,08:49,missile,1,jask,shin,2128446622967140480
 2026-12-03,11:51,drone,1,the,shin,2128457834329186579
@@ -865,7 +861,7 @@ date_utc,time_utc,kind,number,place,source,ref
 2026-12-13,19:56,missile,1,,shin,2132203717491327299
 2026-12-13,21:11,missile,1,,shin,2132222363525586984
 2026-12-13,21:38,missile,1,,shin,2132229669890007511
-2026-12-13,,air_defense,9,strait-of-hormuz,shin,2132221771902308478
+2026-12-13,,air_defense,1,strait-of-hormuz,shin,2132221771902308478
 2026-12-13,,missile,1,direction-of-borj-e-siah-sefid,shin,2132033725684744428
 2026-12-14,07:53,missile,1,,shin,2132384050916508048
 2026-12-14,08:12,air_defense,1,,shin,2132388727666143566
