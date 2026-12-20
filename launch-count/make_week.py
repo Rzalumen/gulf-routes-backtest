@@ -82,7 +82,7 @@ def build(d):
 <div class="chart">{chart(d['days'])}</div>
 <div class="side"><h2>{icon('M',24,'#f2a900')}MISSILES BY PLACE</h2>{sites}
 <div class="note">{d['note']}</div></div>
-<div class="foot"><span>REPORTED LAUNCHES · COUNTS NOT CONFIRMED · DAYS IN UTC</span><b>T.ME/GULFSITUATION</b></div>
+<div class="foot"><span>COUNTS NOT CONFIRMED · DAYS IN UTC</span><b>T.ME/GULFSITUATION</b></div>
 </body></html>"""
 if __name__ == "__main__":
     d = json.load(open(sys.argv[1])); (HERE / "week.html").write_text(build(d))
