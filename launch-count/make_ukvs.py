@@ -4,12 +4,12 @@ from playwright.sync_api import sync_playwright
 import week as W
 R = "#8fa3b3"   # UKMTO: steel
 def chart(wk):
-    Wd, H = 980, 470; x0, top, base = 64, 34, 255
-    mx = max(m + d for _, m, d, u in wk); step = 200 if mx > 400 else 100
+    Wd, H = 980, 500; x0, top, base = 64, 34, 250
+    mx = max(m + d + a for _, m, d, a, u in wk); step = 200 if mx > 400 else 100
     ymax = -(-mx // step) * step; sc = (base - top) / ymax
-    ut, ub = 318, 390; umax = max(u for *_, u in wk); usc = (ub - ut) / umax
+    ut, ub = 312, 380; umax = max(w[-1] for w in wk); usc = (ub - ut) / umax
     cw = (Wd - x0 - 10) / len(wk); bw = cw * .58
-    rows = {"M": 428, "D": 460}
+    rows = {"M": 418, "D": 448, "A": 478}
     s = [f'<svg width="{Wd}" height="{H}" xmlns="http://www.w3.org/2000/svg" font-family="PM">']
     for v in range(0, ymax + 1, step):
         y = base - v * sc
@@ -19,11 +19,13 @@ def chart(wk):
     s.append(f'<line x1="{x0}" x2="{Wd-10}" y1="{ub+8}" y2="{ub+8}" stroke="#253028"/>')
     s.append(f'<g transform="translate({x0-38},{rows["M"]-24}) scale(0.3)" fill="{W.C["M"]}">{W.ICO["M"][1]}</g>')
     s.append(f'<g transform="translate({x0-48},{rows["D"]-22}) scale(0.26) translate(-50,-32)" fill="{W.C["D"]}">{W.ICO["D"][1]}</g>')
-    s.append(f'<line x1="{x0}" x2="{Wd-10}" y1="{rows["M"]+11}" y2="{rows["M"]+11}" stroke="#253028"/>')
+    s.append(f'<line x1="{x0}" x2="{Wd-10}" y1="{rows["M"]+10}" y2="{rows["M"]+10}" stroke="#253028"/>')
+    s.append(f'<line x1="{x0}" x2="{Wd-10}" y1="{rows["D"]+10}" y2="{rows["D"]+10}" stroke="#253028"/>')
+    s.append(f'<g transform="translate({x0-50},{rows["A"]-19}) scale(0.26)" fill="{W.C["A"]}">{W.ICO["A"][1]}</g>')
     pts = []
-    for i, (lab, m, d, u) in enumerate(wk):
+    for i, (lab, m, d, a, u) in enumerate(wk):
         cx = x0 + cw * i + cw / 2; y = base; above = []
-        for col, v in ((W.C["M"], m), (W.C["D"], d)):
+        for col, v in ((W.C["M"], m), (W.C["D"], d), (W.C["A"], a)):
             if not v: continue
             h = v * sc; y -= h
             s.append(f'<rect x="{cx-bw/2:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{h:.1f}" fill="{col}"/>')
@@ -35,6 +37,7 @@ def chart(wk):
         s.append(f'<text x="{cx:.1f}" y="{base+27}" font-family="BC" font-size="19" font-weight="800" fill="#c9c6bc" text-anchor="middle">{lab}</text>')
         s.append(f'<text x="{cx:.1f}" y="{rows["M"]+2}" font-size="20" font-weight="600" fill="{W.C["M"]}" text-anchor="middle">{m}</text>')
         s.append(f'<text x="{cx:.1f}" y="{rows["D"]+2}" font-size="20" font-weight="600" fill="{W.C["D"]}" text-anchor="middle">{d}</text>')
+        s.append(f'<text x="{cx:.1f}" y="{rows["A"]+2}" font-size="20" font-weight="600" fill="{W.C["A"]}" text-anchor="middle">{a}</text>')
         pts.append((cx, ub - u * usc, u))
     s.append(f'<polyline points="{" ".join(f"{x:.1f},{y:.1f}" for x,y,_ in pts)}" fill="none" stroke="{R}" stroke-width="3"/>')
     for x, y, u in pts:
@@ -42,7 +45,7 @@ def chart(wk):
         s.append(f'<text x="{x:.1f}" y="{y-11:.1f}" font-size="18" font-weight="600" fill="{R}" text-anchor="middle">{u}</text>')
     s.append('</svg>'); return "".join(s)
 def build(d):
-    css = W.CSS + """.chart{position:absolute;left:40px;top:232px;width:980px;height:470px}
+    css = W.CSS + """.chart{position:absolute;left:40px;top:222px;width:980px;height:500px}
 .k{display:flex;gap:26px;position:absolute;left:40px;bottom:52px;font:800 19px/1 'BC';letter-spacing:.04em}
 .k i{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-right:7px}
 .note2{position:absolute;right:40px;bottom:48px;width:430px;text-align:right;font:400 11.5px/1.4 'PM';color:#9aa39b}"""
@@ -51,7 +54,7 @@ def build(d):
 <div class="top"><div><div class="brand"><img src="data:image/png;base64,{W.LOGO}">GULF SITUATION LIVE</div>
 <h1 style="font-size:50px;white-space:nowrap">IRAN LAUNCHES vs UKMTO</h1><div class="when">{d['when']}<span>{d['span']}</span></div></div><div class="stats">{st}</div></div>
 <div class="chart">{chart(d['weeks'])}</div>
-<div class="k"><span style="color:{W.C['M']}"><i style="background:{W.C['M']}"></i>MISSILES</span><span style="color:{W.C['D']}"><i style="background:{W.C['D']}"></i>DRONES</span><span style="color:{R}"><i style="background:{R}"></i>UKMTO REPORTS</span></div>
+<div class="k"><span style="color:{W.C['M']}"><i style="background:{W.C['M']}"></i>MISSILES</span><span style="color:{W.C['D']}"><i style="background:{W.C['D']}"></i>DRONES</span><span style="color:{W.C['A']}"><i style="background:{W.C['A']}"></i>AIR DEFENSE</span><span style="color:{R}"><i style="background:{R}"></i>UKMTO REPORTS</span></div>
 <div class="note2">{d['note']}</div>
 <div class="foot"><span>WEEKS MON–SUN · UTC · COUNTS NOT CONFIRMED</span><b>T.ME/GULFSITUATION</b></div>
 </body></html>"""
