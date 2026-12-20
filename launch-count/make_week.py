@@ -5,7 +5,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 F = HERE / "node_modules/@fontsource"
 LOGO = base64.b64encode((HERE / "logo.png").read_bytes()).decode()
 def font(fam, f, w): return f"@font-face{{font-family:'{fam}';src:url('file://{F}/{f}') format('woff2');font-weight:{w}}}"
-C = {"M": "#f2a900", "D": "#e9e6dc", "A": "#8a948b"}  # limited palette: amber, ink, grey
+C = {"M": "#c2a878", "D": "#7d9a4a", "A": "#5f7a8c"}  # military palette: desert tan, olive, slate
 ICO = {  # solid silhouettes, drawn by us (icons.md); A = air-defense launcher
  "M": ('0 0 40 90', '<path d="M14 26 L20 0 L26 26 Z"/><rect x="14" y="25" width="12" height="57"/><path d="M14 66 L2 86 L14 82 Z"/><path d="M26 66 L38 86 L26 82 Z"/>'),
  "D": ('50 32 100 100', '<path d="M100 36 Q105 39 105.5 50 L106 58 L146 110 L146 120 L106 120 L106 125 L94 125 L94 120 L54 120 L54 110 L94 58 L94.5 50 Q95 39 100 36 Z"/><rect x="51" y="96" width="4" height="28"/><rect x="145" y="96" width="4" height="28"/><rect x="87" y="127" width="26" height="3"/>'),
@@ -24,14 +24,14 @@ body{width:1056px;height:816px;background:#0d110e;color:#e9e6dc;font-family:'PM'
 .brand{display:flex;align-items:center;gap:12px;font:600 15px/1 'PM';letter-spacing:.18em;color:#9aa39b}
 .brand img{width:46px;height:46px}
 h1{font:800 54px/.95 'BC';margin-top:12px;letter-spacing:.01em}
-.when{font:800 46px/1 'BC';color:#f2a900;margin-top:6px;letter-spacing:.02em}
+.when{font:800 40px/1 'BC';color:#c2a878;margin-top:6px;letter-spacing:.02em}
 .when span{font:600 18px/1 'PM';color:#9aa39b;letter-spacing:.12em;margin-left:12px;vertical-align:middle}
 .stats{display:flex;gap:30px;align-items:flex-end;padding-bottom:16px}
 .st .l{font:800 21px/1 'BC';letter-spacing:.05em;display:flex;align-items:center;gap:8px}
 .st .n{font:800 84px/.85 'BC';margin-top:8px}
 .chart{position:absolute;left:40px;top:222px;width:650px;height:540px}
 .side{position:absolute;left:720px;top:222px;width:296px}
-.side h2{font:800 23px/1 'BC';letter-spacing:.06em;color:#f2a900;border-bottom:2px solid #f2a900;padding-bottom:8px;display:flex;gap:8px;align-items:center}
+.side h2{font:800 23px/1 'BC';letter-spacing:.06em;color:#c2a878;border-bottom:2px solid #c2a878;padding-bottom:8px;display:flex;gap:8px;align-items:center}
 .row{display:flex;justify-content:space-between;font:600 27px/1 'BC';padding:8px 0;border-bottom:1px solid #253028}
 .row b{font:600 24px/1 'PM'}
 .row.dim{color:#7d877e}
@@ -80,7 +80,7 @@ def build(d):
 <div class="top"><div><div class="brand"><img src="data:image/png;base64,{LOGO}">GULF SITUATION LIVE</div>
 <h1>IRAN LAUNCH COUNT</h1><div class="when">{d['when']}<span>{d['span']}</span></div></div><div class="stats">{st}</div></div>
 <div class="chart">{chart(d['days'])}</div>
-<div class="side"><h2>{icon('M',24,'#f2a900')}MISSILES BY PLACE</h2>{sites}
+<div class="side"><h2>{icon('M',24,'#c2a878')}MISSILES BY PLACE</h2>{sites}
 <div class="note">{d['note']}</div></div>
 <div class="foot"><span>COUNTS NOT CONFIRMED · DAYS IN UTC</span><b>T.ME/GULFSITUATION</b></div>
 </body></html>"""
