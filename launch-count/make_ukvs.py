@@ -2,7 +2,7 @@
 import json, sys
 from playwright.sync_api import sync_playwright
 import week as W
-R = "#b5523f"   # UKMTO: muted signal red
+R = "#8fa3b3"   # UKMTO: steel
 def chart(wk):
     Wd, H = 980, 470; x0, top, base = 64, 40, 330
     mx = max(m + d for _, m, d, u in wk); step = 100 if mx > 300 else 50
