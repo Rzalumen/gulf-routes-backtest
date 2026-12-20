@@ -58,14 +58,17 @@ def chart(days):
         s.append(f'<g transform="translate({x0-40 - w*z/2:.1f},{y-26}) scale({z:.3f}) translate({-a},{-b})" fill="{C[k]}">{body}</g>')
         s.append(f'<line x1="{x0}" x2="{W}" y1="{y+16}" y2="{y+16}" stroke="#253028"/>')
     for i, (lab, m, d, a) in enumerate(days):
-        cx = x0 + cw * i + cw / 2; y = base
+        cx = x0 + cw * i + cw / 2; y = base; above = []
         for k, v in (("M", m), ("D", d), ("A", a)):
             if not v: continue
             h = v * sc; y -= h
             s.append(f'<rect x="{cx-bw/2:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{h:.1f}" fill="{C[k]}"/>')
-            if h >= 22:
-                s.append(f'<text x="{cx:.1f}" y="{y+h/2+7:.1f}" font-size="19" font-weight="600" fill="#0d110e" text-anchor="middle">{v}</text>')
-        s.append(f'<text x="{cx:.1f}" y="{y-9:.1f}" font-family="BC" font-size="36" font-weight="800" fill="#e9e6dc" text-anchor="middle">{m+d+a}</text>')
+            if h >= 24:
+                s.append(f'<text x="{cx:.1f}" y="{y+h/2+7:.1f}" font-size="20" font-weight="600" fill="#0d110e" text-anchor="middle">{v}</text>')
+            else: above.append((k, v))
+        ty = y - 8
+        for k, v in above:  # segments too thin: own number above the column, in its colour
+            s.append(f'<text x="{cx:.1f}" y="{ty:.1f}" font-size="20" font-weight="600" fill="{C[k]}" text-anchor="middle">{v}</text>'); ty -= 22
         s.append(f'<text x="{cx:.1f}" y="{base+32}" font-family="BC" font-size="23" font-weight="800" fill="#c9c6bc" text-anchor="middle" letter-spacing="1">{lab}</text>')
         for k, v in (("M", m), ("D", d), ("A", a)):
             s.append(f'<text x="{cx:.1f}" y="{rows_y[k]+2}" font-size="26" font-weight="600" fill="{C[k] if v else "#4a544b"}" text-anchor="middle">{v}</text>')
