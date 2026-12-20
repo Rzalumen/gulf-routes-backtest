@@ -5,7 +5,7 @@ import week as W
 R = "#8fa3b3"   # UKMTO: steel
 def chart(wk):
     Wd, H = 980, 500; x0, top, base = 64, 34, 250
-    mx = max(m + d + a for _, m, d, a, u in wk); step = 250 if mx > 1000 else (200 if mx > 400 else 100)
+    mx = max(m + d + a for _, m, d, a, u in wk); step = 250 if mx > 1000 else (200 if mx > 400 else (100 if mx > 200 else 50))
     ymax = -(-mx // step) * step; sc = (base - top) / ymax
     ut, ub = 312, 380; umax = max(w[-1] for w in wk); usc = (ub - ut) / umax
     cw = (Wd - x0 - 10) / len(wk); bw = cw * .58
