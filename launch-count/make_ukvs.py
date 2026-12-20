@@ -5,7 +5,7 @@ import week as W
 R = "#8fa3b3"   # UKMTO: steel
 def chart(wk):
     Wd, H = 980, 500; x0, top, base = 64, 34, 250
-    mx = max(m + d + a for _, m, d, a, u in wk); step = 200 if mx > 400 else 100
+    mx = max(m + d + a for _, m, d, a, u in wk); step = 250 if mx > 1000 else (200 if mx > 400 else 100)
     ymax = -(-mx // step) * step; sc = (base - top) / ymax
     ut, ub = 312, 380; umax = max(w[-1] for w in wk); usc = (ub - ut) / umax
     cw = (Wd - x0 - 10) / len(wk); bw = cw * .58
@@ -49,14 +49,14 @@ def build(d):
 .k{display:flex;gap:26px;position:absolute;left:40px;bottom:52px;font:800 19px/1 'BC';letter-spacing:.04em}
 .k i{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-right:7px}
 .note2{position:absolute;right:40px;bottom:48px;width:430px;text-align:right;font:400 11.5px/1.4 'PM';color:#9aa39b}"""
-    st = "".join(f'<div class="st"><div class="l" style="color:{c}">{l}</div><div class="n" style="color:{c};font-size:64px">{a}<span style="font-size:34px;color:#6f7a70;margin:0 10px">→</span>{b}</div><div style="font:400 12px/1 PM;color:#9aa39b;margin-top:6px;letter-spacing:.08em">OCT AVG → LAST 4 WEEKS</div></div>' for l, a, b, c in d["stats"])
+    st = "".join(f'<div class="st"><div class="l" style="color:{c}">{l}</div><div class="n" style="color:{c};font-size:64px">{a}<span style="font-size:34px;color:#6f7a70;margin:0 10px">→</span>{b}</div><div style="font:400 12px/1 PM;color:#9aa39b;margin-top:6px;letter-spacing:.08em">{d.get('statsub','OCT AVG → LAST 4 WEEKS')}</div></div>' for l, a, b, c in d["stats"])
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>{css}</style></head><body>
 <div class="top"><div><div class="brand"><img src="data:image/png;base64,{W.LOGO}">GULF SITUATION LIVE</div>
 <h1 style="font-size:50px;white-space:nowrap">IRAN LAUNCHES vs UKMTO</h1><div class="when">{d['when']}<span>{d['span']}</span></div></div><div class="stats">{st}</div></div>
 <div class="chart">{chart(d['weeks'])}</div>
 <div class="k"><span style="color:{W.C['M']}"><i style="background:{W.C['M']}"></i>MISSILES</span><span style="color:{W.C['D']}"><i style="background:{W.C['D']}"></i>DRONES</span><span style="color:{W.C['A']}"><i style="background:{W.C['A']}"></i>AIR DEFENSE</span><span style="color:{R}"><i style="background:{R}"></i>UKMTO REPORTS</span></div>
 <div class="note2">{d['note']}</div>
-<div class="foot"><span>WEEKS MON–SUN · UTC · COUNTS NOT CONFIRMED</span><b>T.ME/GULFSITUATION</b></div>
+<div class="foot"><span>{d.get('foot','WEEKS MON–SUN · UTC · COUNTS NOT CONFIRMED')}</span><b>T.ME/GULFSITUATION</b></div>
 </body></html>"""
 if __name__ == "__main__":
     d = json.load(open(sys.argv[1])); open("ukvs.html", "w").write(build(d))
