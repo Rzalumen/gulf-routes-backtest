@@ -6,10 +6,10 @@ R = "#3d8bfd"   # UKMTO: blue (Reza 20 Dec)
 def chart(wk):
     Wd, H = 980, 500; x0, top, base = 64, 34, 250
     mx = max(m + d + a for _, m, d, a, u in wk); step = 250 if mx > 1000 else (200 if mx > 400 else (100 if mx > 200 else 50))
-    ymax = -(-mx // step) * step; sc = (base - top) / ymax
+    ymax = -(-int(mx * 1.18) // step) * step; sc = (base - top) / ymax
     ut, ub = 312, 380; umax = max(w[-1] for w in wk); usc = (ub - ut) / umax
     cw = (Wd - x0 - 10) / len(wk); bw = cw * .58
-    rows = {"M": 418, "D": 448, "A": 478}
+    rows = {"M": 420, "D": 456, "A": 492}
     s = [f'<svg width="{Wd}" height="{H}" xmlns="http://www.w3.org/2000/svg" font-family="PM">']
     for v in range(0, ymax + 1, step):
         y = base - v * sc
@@ -19,8 +19,8 @@ def chart(wk):
     s.append(f'<line x1="{x0}" x2="{Wd-10}" y1="{ub+8}" y2="{ub+8}" stroke="#253028"/>')
     s.append(f'<g transform="translate({x0-38},{rows["M"]-24}) scale(0.3)" fill="{W.C["M"]}">{W.ICO["M"][1]}</g>')
     s.append(f'<g transform="translate({x0-48},{rows["D"]-22}) scale(0.26) translate(-50,-32)" fill="{W.C["D"]}">{W.ICO["D"][1]}</g>')
-    s.append(f'<line x1="{x0}" x2="{Wd-10}" y1="{rows["M"]+10}" y2="{rows["M"]+10}" stroke="#253028"/>')
-    s.append(f'<line x1="{x0}" x2="{Wd-10}" y1="{rows["D"]+10}" y2="{rows["D"]+10}" stroke="#253028"/>')
+    s.append(f'<line x1="{x0}" x2="{Wd-10}" y1="{rows["M"]+12}" y2="{rows["M"]+12}" stroke="#253028"/>')
+    s.append(f'<line x1="{x0}" x2="{Wd-10}" y1="{rows["D"]+12}" y2="{rows["D"]+12}" stroke="#253028"/>')
     s.append(f'<g transform="translate({x0-50},{rows["A"]-19}) scale(0.26)" fill="{W.C["A"]}">{W.ICO["A"][1]}</g>')
     pts = []
     for i, (lab, m, d, a, u) in enumerate(wk):
@@ -29,20 +29,20 @@ def chart(wk):
             if not v: continue
             h = v * sc; y -= h
             s.append(f'<rect x="{cx-bw/2:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{h:.1f}" fill="{col}"/>')
-            if h >= 22: s.append(f'<text x="{cx:.1f}" y="{y+h/2+6:.1f}" font-size="17" font-weight="600" fill="#0d110e" text-anchor="middle">{v}</text>')
+            if h >= 30: s.append(f'<text x="{cx:.1f}" y="{y+h/2+8:.1f}" font-size="24" font-weight="600" fill="#0d110e" text-anchor="middle">{v}</text>')
             else: above.append((col, v))
         ty = y - 7
         for col, v in above:
-            s.append(f'<text x="{cx:.1f}" y="{ty:.1f}" font-size="17" font-weight="600" fill="{col}" text-anchor="middle">{v}</text>'); ty -= 19
+            s.append(f'<text x="{cx:.1f}" y="{ty:.1f}" font-size="23" font-weight="700" fill="{col}" text-anchor="middle">{v}</text>'); ty -= 25
         s.append(f'<text x="{cx:.1f}" y="{base+27}" font-family="BC" font-size="19" font-weight="800" fill="#c9c6bc" text-anchor="middle">{lab}</text>')
-        s.append(f'<text x="{cx:.1f}" y="{rows["M"]+2}" font-size="20" font-weight="600" fill="{W.C["M"]}" text-anchor="middle">{m}</text>')
-        s.append(f'<text x="{cx:.1f}" y="{rows["D"]+2}" font-size="20" font-weight="600" fill="{W.C["D"]}" text-anchor="middle">{d}</text>')
-        s.append(f'<text x="{cx:.1f}" y="{rows["A"]+2}" font-size="20" font-weight="600" fill="{W.C["A"]}" text-anchor="middle">{a}</text>')
+        s.append(f'<text x="{cx:.1f}" y="{rows["M"]+2}" font-size="29" font-weight="700" fill="{W.C["M"]}" text-anchor="middle">{m}</text>')
+        s.append(f'<text x="{cx:.1f}" y="{rows["D"]+2}" font-size="29" font-weight="700" fill="{W.C["D"]}" text-anchor="middle">{d}</text>')
+        s.append(f'<text x="{cx:.1f}" y="{rows["A"]+2}" font-size="29" font-weight="700" fill="{W.C["A"]}" text-anchor="middle">{a}</text>')
         pts.append((cx, ub - u * usc, u))
     s.append(f'<polyline points="{" ".join(f"{x:.1f},{y:.1f}" for x,y,_ in pts)}" fill="none" stroke="{R}" stroke-width="3"/>')
     for x, y, u in pts:
         s.append(f'<rect x="{x-6:.1f}" y="{y-6:.1f}" width="12" height="12" fill="{R}" stroke="#0d110e" stroke-width="2"/>')
-        s.append(f'<text x="{x:.1f}" y="{y-11:.1f}" font-size="18" font-weight="600" fill="{R}" text-anchor="middle">{u}</text>')
+        s.append(f'<text x="{x:.1f}" y="{y-12:.1f}" font-size="24" font-weight="700" fill="{R}" text-anchor="middle">{u}</text>')
     s.append('</svg>'); return "".join(s)
 def build(d):
     css = W.CSS + """.chart{position:absolute;left:40px;top:222px;width:980px;height:500px}
