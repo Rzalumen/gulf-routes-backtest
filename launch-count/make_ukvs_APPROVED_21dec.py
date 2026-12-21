@@ -9,7 +9,7 @@ def chart(wk, Wd=980):
     mx = max(m + d + a for _, m, d, a, u in wk); step = 250 if mx > 1000 else (200 if mx > 400 else (100 if mx > 200 else 50))
     ymax = -(-int(mx * 1.18) // step) * step; sc = (base - top) / ymax
     umax = max(w[-1] for w in wk) or 1; utop = top + 64; usc = (base - utop) / umax
-    cw = (Wd - x0 - 10) / len(wk); bw = cw * .5
+    cw = (Wd - x0 - 10) / len(wk); bw = cw * .5 if cw * .5 >= 36 else min(cw * .7, 36)
     rows = {"M": 420, "D": 456, "A": 492}
     s = [f'<svg width="{Wd}" height="{H}" xmlns="http://www.w3.org/2000/svg" font-family="PM">']
     for v in range(0, ymax + 1, step):
@@ -31,7 +31,7 @@ def chart(wk, Wd=980):
             if not v: continue
             h = v * sc; y -= h
             s.append(f'<rect x="{cx-bw/2:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{h:.1f}" fill="{col}"/>'); occ.append((cx-bw/2, y, cx+bw/2, y+h))
-            if h >= 22: tl.append(f'<text x="{cx:.1f}" y="{y+h/2+6:.1f}" font-size="17" font-weight="600" fill="#000000" text-anchor="middle">{v}</text>')
+            if h >= 22: tl.append(f'<text x="{cx:.1f}" y="{y+h/2+6:.1f}" font-size="{min(17, (bw-4)/(.6*len(str(v)))):.1f}" font-weight="600" fill="#000000" text-anchor="middle">{v}</text>')
             else: above.append((col, v))
         ty = y - 7
         for col, v in above:
@@ -45,21 +45,23 @@ def chart(wk, Wd=980):
     for x, y, u in pts:
         s.append(f'<rect x="{x-4:.1f}" y="{y-4:.1f}" width="8" height="8" fill="{R}" stroke="#000000" stroke-width="2"/>')
         best = None
-        for dx, dy in ((12, -34), (-46, -34), (12, 8), (-46, 8), (-17, -44), (-17, 14), (12, -64), (-46, -64)):
+        for dx, dy in ((12, -34), (-46, -34), (12, 8), (-46, 8), (-17, -44), (-17, 14), (12, -64), (-46, -64)) + tuple((dx, -dy) for dy in range(80, 200, 12) for dx in (-13, 14, -40)):
             b = (x+dx, y+dy, x+dx+26, y+dy+20)
             hit = sum(1 for o in occ if b[0] < o[2] and o[0] < b[2] and b[1] < o[3] and o[1] < b[3])
             if b[3] > base: hit += 5
+            if b[2] > Wd - 34 or b[1] < top + 16: hit += 5
             if best is None or hit < best[0]: best = (hit, b)
             if hit == 0: break
         bx, by = best[1][0], best[1][1]
         occ.append((bx-14, by-8, bx+40, by+28))
+        if abs(by + 10 - y) > 50: s.append(f'<line x1="{x:.1f}" y1="{y-5:.1f}" x2="{bx+13:.1f}" y2="{by+20:.1f}" stroke="{R}" stroke-width="1.2" stroke-dasharray="3 3"/>')
         tl.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="26" height="20" rx="3" fill="#000000" stroke="{R}" stroke-width="2"/><text x="{bx+13:.1f}" y="{by+15:.1f}" font-size="14" font-weight="700" fill="{R}" text-anchor="middle">{u}</text>')
     s.extend(tl)
     s.append('</svg>'); return "".join(s)
 def panel(d):
     C = W.C; z = lambda v, c: f'<b style="color:{c if v else "#4a544b"}">{v}</b>'
     rows = "".join(f'<div class="r"><span>{n}</span>{z(m, C["M"])}{z(dd, C["D"])}{z(a, C["A"])}</div>' for n, m, dd, a in d["bases"])
-    return f'<div class="bp"><h3>BY BASE · 7 DAYS</h3><div class="r hd"><span></span><b style="color:{C["M"]}">MSL</b><b style="color:{C["D"]}">DRN</b><b style="color:{C["A"]}">AD</b></div>{rows}</div>'
+    return f'<div class="bp"><h3>{d.get("bases_title","BY BASE · 7 DAYS")}</h3><div class="r hd"><span></span><b style="color:{C["M"]}">MSL</b><b style="color:{C["D"]}">DRN</b><b style="color:{C["A"]}">AD</b></div>{rows}</div>'
 def build(d):
     d = dict(d); d['stats'] = [[l, a, b, {'#c0392b': W.C['M'], '#3d8bfd': R}.get(c, c)] for l, a, b, c in d['stats']]
     css = W.CSS + """.chart{position:absolute;left:40px;top:222px;width:980px;height:500px}
