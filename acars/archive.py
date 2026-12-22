@@ -233,6 +233,10 @@ def latest(d, now):
                                'dest': None, 'dmsg': None, 'msgs': [], 'mission': '', 'gap': gap(h)})
         x['n24'] += 1
         x['cs'] = x['cs'] or callsign(m.get('text'))
+        # 22 Dec 2026 (RCH012, channel 20507): the bot only gets 3 messages per plane, so an older sign-on (callsign + mission) was lost. Hand it over with its time.
+        c1, mi = callsign(m.get('text')), re.search(r'/ID\w+,([A-Z0-9]+),([A-Z0-9]{12})(?![A-Z0-9])', m.get('text') or '')
+        if c1 and not x.get('id'): x['id'] = [c1, '', m.get('timestamp')]
+        if mi and x.get('id') and not x['id'][1] and mi.group(1) == x['id'][0]: x['id'][1] = mi.group(2)
         if not x['mission']:
             mm = re.search(r'/ID\w+,[A-Z0-9]*,([A-Z0-9]{8,14})/', m.get('text') or '')
             if mm: x['mission'] = mm.group(1)
@@ -276,6 +280,7 @@ def selftest():
     L = json.load(open(os.path.join(t, 'latest.json')))
     assert L['planes'][0]['dest']['to'] == 'ETAR' and L['planes'][0]['dmsg']['airframe']['tail'] == '96-0002' and L['planes'][0]['cs'] == 'RCH5040' and L['planes'][0]['country'] == 'US' and len(L['recent']) == 1
     assert L['planes'][0]['mission'] == 'JBBGDR30D294' and L['planes'][0]['gap'] is None
+    assert L['planes'][0]['id'] == ['RCH5040', 'JBBGDR30D294', now.isoformat()]
     with open(os.path.join(t, 'msgs', now.date().isoformat() + '.jsonl'), 'a') as f:
         f.write(json.dumps({'id': 2, '_hex': 'AE07EC', 'timestamp': (now - datetime.timedelta(hours=10)).isoformat(), 'label': 'H1', 'text': 'x', 'airframe': {'tail': '96-0002'}}) + '\n')
     latest(t, now); L = json.load(open(os.path.join(t, 'latest.json')))
