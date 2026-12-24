@@ -1671,3 +1671,10 @@ date_utc,time_utc,kind,number,place,source,ref
 2026-12-23,21:21,missile,1,Jask,shin,fromconflict_free
 2026-12-23,21:32,missile,1,Jask,shin,fromconflict_free
 2026-12-23,21:37,missile,2,Omidiyeh,mahsa,
+2026-12-23,21:46,missile,1,Jask,shin,fromconflict_free
+2026-12-23,21:54,drone,1,Hendijan,mahsa,
+2026-12-23,21:58,missile,1,Jask,shin,fromconflict_free
+2026-12-23,22:20,missile,1,Hendijan,mahsa,
+2026-12-23,22:28,missile,1,Jask,shin,fromconflict_free
+2026-12-23,22:38,air_defense,1,Omidiyeh,mahsa,
+2026-12-23,23:17,missile,1,Jask,shin,fromconflict_free
