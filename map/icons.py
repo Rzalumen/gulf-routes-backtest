@@ -123,3 +123,20 @@ def lookup(type_code, category=None):
     if category:  # bot override (e.g. Government / VIP from its own VIP check)
         cat = category
     return cat, shape, size
+
+# Civil aircraft share these ICAO codes with military ones, so the code alone proves no role (the owner 25 Dec 2026:
+# a hidden, unidentified Global Express over the UAE was tagged COMMAND & COMMS, the role of the USAF E-11A)
+_US_ONLY = {'GLEX', 'BD70', 'B744'}
+_CIVIL_TOO = _US_ONLY | {'A332', 'A339', 'B762', 'B752', 'B737', 'B738', 'GLF5', 'GLF6', 'LJ35', 'BE20', 'B350', 'BE9L', 'C560', 'SW4'}
+
+def role(p):
+    """Role tag of one plane (a draw body or a group / nearby entry); '' = no tag. A category sent by the bot always wins."""
+    c = str(p.get('type_code') or '').upper().strip()
+    hx = str(p.get('hex') or '').lower().strip()
+    pn = p.get('panel') if isinstance(p.get('panel'), dict) else {}
+    if not p.get('category'):
+        if c in _US_ONLY and not (len(hx) == 6 and 'adf7c8' <= hx <= 'afffff') and 'E-11' not in str(pn.get('type') or ''):
+            return ''
+        if c in _CIVIL_TOO and not hx and 'HIDDEN' in str(pn.get('callsign') or '').upper():
+            return ''
+    return lookup(c, p.get('category'))[0]

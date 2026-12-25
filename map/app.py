@@ -744,7 +744,7 @@ def _group_panel(fig, planes, cat, PW):
             b = b.resize((int(b.width * bh / b.height), bh), Image.LANCZOS)
             fig.figimage(np.asarray(b), xo=int(PW - 16 - b.width), yo=int(y - 12 - b.height / 2), zorder=13)
         y -= 26 if mid else 30
-        role = pn.get('role') or icons.lookup(p.get('type_code'), p.get('category'))[0] or (cat if not i else '')   # a nearby plane never takes the lead's role
+        role = pn.get('role') or icons.role(p) or (cat if not i else '')   # a nearby plane never takes the lead's role
         rt = None
         if role:
             rt = fig.text((PW - 18) / W, (y - 8) / H, role, color='#111418', fontsize=8, fontweight='bold', ha='right', va='center', zorder=12,
@@ -1026,7 +1026,8 @@ def draw(d):
     else:
         ang = 0
     pc = alt_color(alts[-1]) if has_alt else S['track']
-    cat, shape, size = icons.lookup(d.get('type_code'), d.get('category'))
+    _, shape, size = icons.lookup(d.get('type_code'), d.get('category'))
+    cat = icons.role(d)
     hd = float(d['heading']) if d.get('heading') is not None else (90 - ang)
     for path, al in icons.markers(shape, hd):  # own silhouette, sized by aircraft, coloured by altitude
         ax.plot(tx[-1], ty[-1], marker=path, markersize=size * 1.4, color=pc, markeredgecolor='#000000', markeredgewidth=0.9,
