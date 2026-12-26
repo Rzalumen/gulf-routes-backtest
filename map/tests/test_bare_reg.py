@@ -46,4 +46,7 @@ R = lambda hx, tc, reg, cat='': icons.role({'hex': hx, 'type_code': tc, 'reg': r
 assert R('ae4bf1', 'CN35', '2317') == 'MARITIME PATROL' and R('ae4cf7', 'C27J', '2714') == 'MARITIME PATROL'
 assert R('ae1234', 'CN35', '96-6042') == 'AIRLIFT' and R('4b8234', 'CN35', '2317') == 'AIRLIFT' and R('ae5dec', 'C30J', '2013', 'SEARCH AND RESCUE') == 'SEARCH AND RESCUE'
 assert not any('jetphotos.com/registration' in u for u in GOT)
+for a, b in [(('C2317', 'CASA HC-144A Ocean Sentry'), 'C2317 · HC-144A'), (('AE596E', 'HC-130J'), 'AE596E · HC-130J'), (('RCH461', 'C-17'), 'RCH461 · C-17'), (('COBRA2 · C-17', 'C-17'), 'COBRA2 · C-17'),
+             (('C50', 'Type not broadcast'), 'C50'), (('TEST', ''), 'TEST'), (('N1', 'Bombardier Global Express'), 'N1 · Bombardier Global Ex')]:
+    got = app._tag(*a); assert got == b, (a, got)
 print('ok')

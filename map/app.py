@@ -244,6 +244,15 @@ def _name_spots(n, X0, X1, Y0, Y1):
     return [tuple(q) for q in p[np.argsort(((p - p.mean(axis=0)) ** 2).sum(axis=1))]]
 
 
+def _tag(cs, typ):
+    """callsign and type for the small tag: ('C2317', 'CASA HC-144A Ocean Sentry') → 'C2317 · HC-144A'. A long type name is cut to its model number."""
+    typ = '' if typ == 'Type not broadcast' or typ.upper() in cs.upper() else typ
+    if len(typ) > 14:
+        m = re.search(r'\b[A-Z]{1,4}-?\d{1,4}[A-Z]{0,2}\b', typ)
+        typ = m.group(0) if m else typ[:20].rstrip()
+    return cs[:16] + (' · ' + typ if typ else '')
+
+
 def _carib(lon, lat):
     return -92 < lon < -58 and 9 < lat < 28.5
 
@@ -996,11 +1005,11 @@ def draw(d):
                 near.append(dict(o, lat=la, lon=lo, _far=_far(lo, la)))   # a far one keeps its panel section and number; it is only left out of the frame
     near = near[:9]
     small = bool(panel)   # every map since 26 Dec 2026 (the owner: "Save this overall on your map design")
-    if small:   # the panel already names the type: the tag on the map is only the callsign, small (the owner 26 Dec 2026 "plane name takes up half of map")
+    if small:   # small tag, callsign and type (the owner 26 Dec 2026 "plane name takes up half of map", then "Both callsign and plane type")
         for q in [d] + others:
             cs = str((q.get('panel') or {}).get('callsign') or '').strip() if isinstance(q.get('panel'), dict) else ''
             if cs and q.get('label'):
-                q['label'] = cs[:16]
+                q['label'] = _tag(cs, str(q['panel'].get('type') or '').strip())
     PW = 330 if panel else 0  # left info panel width (px), like ADS-B Exchange / Flightradar24
     # group: frame fitted to where the planes are now (close-up, like the DEXTER picture), lead centred; tracks may run off the edge
     fpts = [(float(o['track'][-1][0]) - 360 * round((float(o['track'][-1][0]) - _lead[0]) / 360), float(o['track'][-1][1])) for o in others
@@ -1054,7 +1063,7 @@ def draw(d):
     for o in others:
         ox, oy = merc_xy(float(o['track'][-1][0]), float(o['track'][-1][1]))
         _block(ox, oy, 80, 80, False)
-        _block(ox, oy + (-span * 0.04 if oy < ends[1][1] else span * 0.035 + span * 0.02), len(o.get('label') or '') * 10 + 30, 36, True)
+        _block(ox, oy + (-span * 0.04 if oy < ends[1][1] else span * 0.035 + span * 0.02), len(o.get('label') or '') * (8 if small else 10) + (12 if small else 30), 22 if small else 36, True)
     for o in near:
         nx, ny = merc_xy(o['lon'], o['lat'])
         _block(nx, ny, 60, 60, False)
@@ -1224,7 +1233,7 @@ def draw(d):
                     markeredgecolor='#000000', markeredgewidth=0.9, alpha=al, linestyle='none', zorder=8)
         if o.get('label'):  # tag on the side away from the lead (lead's tag sits under the lead)
             below = op[-1][1] < ty[-1]
-            ax.text(op[-1][0], op[-1][1] + (-span * 0.04 if below else span * 0.035), o['label'], color='#111418', fontsize=13, fontweight='bold',
+            ax.text(op[-1][0], op[-1][1] + (-span * 0.04 if below else span * 0.035), o['label'], color='#111418', fontsize=10 if small else 13, fontweight='bold',
                     ha='center', va='top' if below else 'bottom',
                     zorder=9, bbox=dict(boxstyle='round,pad=0.3', facecolor='#e9edf0', edgecolor='#9dbb6b', linewidth=1.2))
     fig.patches.append(matplotlib.patches.Rectangle((0, 1 - 58 / H), 1, 58 / H, transform=fig.transFigure, color=S['bar'], alpha=0.85, zorder=10))
