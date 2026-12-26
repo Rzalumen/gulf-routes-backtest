@@ -192,16 +192,73 @@ BASES = {'Mildenhall', 'Lakenheath', 'Fairford', 'Brize Norton', 'Ramstein', 'Sp
 BASES.update(b[0] for b in US_BASES)
 # label order: hand list, regional cities, then North America: big cities (450k+) before the bases, smaller towns after, so a wide US map names
 # cities first (the owner 2 Dec 2026). Maps outside North America draw exactly as before (the extra names are off the picture).
-LABEL_PTS = PLACES + [(c[0], c[1], c[2], 0) for c in CITIES[:len(CITIES) - len(_NA)]] + _NA[:52] + US_BASES + _NA[52:]
+# Caribbean and Central America (the owner 26 Dec 2026, C2317 off Puerto Rico: "This map don't mean shit", "Missing country names"): main cities first
+CARIB_BASES = [('Guantánamo Bay', -75.207, 19.907, 0), ('Homestead ARB', -80.384, 25.489, 1), ('Roosevelt Roads', -65.643, 18.245, 0), ('Soto Cano AB', -87.621, 14.382, 1)]
+BASES.update(b[0] for b in CARIB_BASES)
+CARIB = CARIB_BASES + [
+    ('Santo Domingo', -69.931, 18.486, 0), ('Port-au-Prince', -72.338, 18.543, 1), ('Kingston', -76.793, 17.971, 0), ('Santiago de Cuba', -75.822, 20.021, 1),
+    ('Camagüey', -77.917, 21.381, 0), ('Santa Clara', -79.965, 22.406, 0), ('Holguín', -76.263, 20.887, 0), ('Cienfuegos', -80.444, 22.146, 1),
+    ('Pinar del Río', -83.698, 22.417, 1), ('Varadero', -81.250, 23.160, 0), ('Aguadilla', -67.154, 18.427, 1), ('Punta Cana', -68.370, 18.582, 0),
+    ('Santiago', -70.697, 19.451, 0), ('Cap-Haïtien', -72.200, 19.760, 1), ('Ponce', -66.614, 18.011, 0), ('Montego Bay', -77.919, 18.471, 1),
+    ('George Town', -81.374, 19.287, 0), ('Cockburn Town', -71.142, 21.461, 0), ('Freeport', -78.697, 26.533, 0), ('Cancún', -86.851, 21.161, 0),
+    ('Mérida', -89.617, 20.967, 1), ('Belize City', -88.188, 17.499, 0), ('Tegucigalpa', -87.205, 14.082, 0), ('San Salvador', -89.191, 13.693, 1),
+    ('Guatemala City', -90.527, 14.634, 1), ('Managua', -86.251, 12.136, 0), ('San José', -84.088, 9.928, 1), ('Panama City', -79.520, 8.983, 0),
+    ('Caracas', -66.904, 10.481, 0), ('Maracaibo', -71.640, 10.642, 0), ('Barranquilla', -74.797, 10.969, 0), ('Cartagena', -75.514, 10.391, 1),
+    ('Bogotá', -74.072, 4.711, 0), ('Willemstad', -68.935, 12.109, 0), ('Port of Spain', -61.517, 10.660, 0), ('Bridgetown', -59.617, 13.097, 0),
+    ('Fort-de-France', -61.067, 14.604, 0), ('Pointe-à-Pitre', -61.534, 16.241, 0), ('Christiansted', -64.703, 17.746, 0), ('Charlotte Amalie', -64.931, 18.342, 0),
+]
+CITIES += [(c[0], c[1], c[2]) for c in CARIB if c not in CARIB_BASES]
+LABEL_PTS = PLACES + [(c[0], c[1], c[2], 0) for c in CITIES[:len(CITIES) - len(_NA) - len(CARIB) + len(CARIB_BASES)]] + _NA[:52] + CARIB + US_BASES + _NA[52:]
+
+
+# Caribbean maps draw country names FIRST: several places to try per country, the first free one is used
+CARIB_NAMES = [
+    ('CUBA', [(-78.4, 21.6), (-80.2, 22.55), (-76.4, 20.6), (-83.2, 22.75), (-79.5, 20.6), (-82.0, 21.2), (-77.6, 23.0)]),
+    ('HAITI', [(-72.4, 19.1), (-73.6, 18.35), (-74.2, 19.2), (-73.0, 17.4)]), ('DOMINICAN REP.', [(-70.3, 18.95), (-70.4, 20.4), (-70.4, 17.2), (-69.4, 19.9)]),
+    ('PUERTO RICO', [(-66.4, 18.22), (-66.4, 18.95), (-66.3, 19.5), (-66.4, 17.3), (-65.6, 20.0)]), ('JAMAICA', [(-77.3, 18.15), (-77.3, 19.0), (-77.3, 17.2), (-78.8, 17.4)]),
+    ('BAHAMAS', [(-76.6, 24.2), (-75.4, 25.4), (-77.2, 26.0), (-74.4, 24.4)]), ('UNITED STATES', [(-81.6, 28.6), (-84.0, 32.3), (-90.0, 32.6), (-83.5, 27.2)]),
+    ('MEXICO', [(-89.2, 19.6), (-90.6, 18.6), (-88.6, 20.2), (-96.5, 18.9), (-99.5, 21.5)]), ('BELIZE', [(-88.7, 17.1), (-87.2, 16.9)]), ('GUATEMALA', [(-90.4, 15.6), (-90.2, 16.8)]),
+    ('HONDURAS', [(-86.6, 15.0), (-85.6, 15.3), (-86.0, 16.4)]), ('EL SALVADOR', [(-88.9, 13.0)]), ('NICARAGUA', [(-85.0, 13.0), (-84.6, 12.2)]), ('COSTA RICA', [(-84.0, 10.4), (-85.6, 9.2)]),
+    ('PANAMA', [(-80.4, 8.5), (-80.3, 9.8)]), ('COLOMBIA', [(-74.0, 8.6), (-73.6, 6.4), (-73.3, 4.0)]), ('VENEZUELA', [(-67.5, 8.8), (-66.0, 7.4), (-70.4, 9.0)]),
+    ('CAYMAN IS.', [(-80.9, 19.8), (-81.2, 18.7)]), ('TURKS & CAICOS', [(-71.8, 22.3), (-71.4, 20.95)]), ('VIRGIN IS.', [(-64.5, 18.8), (-64.2, 17.3)]),
+    ('GUADELOUPE', [(-61.0, 16.9)]), ('MARTINIQUE', [(-60.2, 15.0), (-62.2, 14.9)]), ('TRINIDAD & TOBAGO', [(-61.0, 11.7), (-61.2, 9.8)]),
+]
+
+# Outlines (Natural Earth 1:50m, thinned) used only to find where a country name fits inside the part of the country that is on the picture
+SHAPES = {n: [_project([np.array(q, dtype=float)])[0] for q in rs] for n, rs in json.load(open(os.path.join(HERE, 'country_shapes.json'))).items()}
+
+
+def _name_spots(n, X0, X1, Y0, Y1):
+    """Map points inside the visible part of country n, best first: nearest to the middle of what is visible."""
+    gx, gy = np.meshgrid(np.linspace(X0, X1, 34)[1:-1], np.linspace(Y0 + (Y1 - Y0) * 0.12, Y1 - (Y1 - Y0) * 0.12, 22))
+    pts = np.column_stack([gx.ravel(), gy.ravel()]); on = np.zeros(len(pts), bool)
+    for x0, x1, y0, y1, a in SHAPES.get(n, []):
+        if x1 < X0 or x0 > X1 or y1 < Y0 or y0 > Y1:
+            continue
+        m = ~on & (pts[:, 0] >= x0) & (pts[:, 0] <= x1) & (pts[:, 1] >= y0) & (pts[:, 1] <= y1)
+        if m.any():
+            on[m] = matplotlib.path.Path(a).contains_points(pts[m])
+    p = pts[on]
+    if not len(p):
+        return []
+    return [tuple(q) for q in p[np.argsort(((p - p.mean(axis=0)) ** 2).sum(axis=1))]]
+
+
+def _carib(lon, lat):
+    return -92 < lon < -58 and 9 < lat < 28.5
 
 COUNTRIES = [
+    ('CUBA', -78.6, 21.75), ('HAITI', -72.75, 19.05), ('DOMINICAN REPUBLIC', -70.4, 18.95), ('PUERTO RICO', -66.4, 18.95), ('JAMAICA', -77.3, 18.75),
+    ('BAHAMAS', -76.2, 24.3), ('TURKS & CAICOS', -71.8, 22.05), ('CAYMAN ISLANDS', -80.6, 19.75), ('UNITED STATES', -98.5, 39.3), ('MEXICO', -102.5, 24.2),
+    ('BELIZE', -88.7, 17.1), ('GUATEMALA', -90.4, 15.6), ('HONDURAS', -86.6, 14.9), ('EL SALVADOR', -88.9, 13.3), ('NICARAGUA', -85.0, 12.9),
+    ('COSTA RICA', -84.0, 10.3), ('PANAMA', -80.9, 8.4), ('COLOMBIA', -73.3, 5.6), ('VENEZUELA', -66.3, 7.9), ('GUYANA', -59.0, 5.6),
     ('TURKEY', 33.5, 38.8), ('SYRIA', 38.6, 35.0), ('IRAQ', 43.0, 32.4), ('JORDAN', 37.1, 30.6), ('EGYPT', 29.0, 27.8),
     ('LIBYA', 18.0, 27.5), ('GREECE', 22.2, 39.4), ('SAUDI ARABIA', 45.0, 23.5), ('IRAN', 54.0, 32.5), ('OMAN', 56.8, 20.5),
     ('YEMEN', 47.5, 15.6), ('SPAIN', -4.0, 39.6), ('FRANCE', 2.5, 46.6), ('ITALY', 12.6, 42.9), ('GERMANY', 10.4, 51.2),
     ('POLAND', 19.2, 52.0), ('UKRAINE', 31.5, 49.0), ('UK', -2.0, 53.5), ('ALGERIA', 3.0, 28.5), ('SUDAN', 30.0, 15.5),
     # added 25 Oct 2026 (the owner: IRAN03 over India showed no country names)
     ('INDIA', 79.0, 22.5), ('PAKISTAN', 69.5, 29.0), ('AFGHANISTAN', 66.0, 33.8), ('TURKMENISTAN', 59.0, 39.2), ('UZBEKISTAN', 64.0, 41.7),
-    ('KAZAKHSTAN', 67.0, 48.0), ('NEPAL', 84.0, 28.3), ('UAE', 54.2, 23.4), ('KUWAIT', 47.6, 29.3), ('AZERBAIJAN', 47.7, 40.3),
+    ('KAZAKHSTAN', 67.0, 48.0), ('NEPAL', 84.0, 28.3), ('UAE', 54.2, 23.4), ('KUWAIT', 47.6, 29.3), ('QATAR', 51.2, 25.35), ('CANADA', -100.0, 55.0), ('IRELAND', -8.0, 53.2), ('SWEDEN', 15.6, 61.5), ('NORWAY', 9.0, 61.2), ('AZERBAIJAN', 47.7, 40.3),
     ('GEORGIA', 43.5, 42.2), ('ARMENIA', 45.0, 40.2), ('LEBANON', 35.9, 33.9), ('ISRAEL', 34.9, 31.0), ('CYPRUS', 33.0, 35.0),
     ('ERITREA', 38.8, 15.6), ('ETHIOPIA', 39.5, 9.0), ('SOMALIA', 45.5, 6.0), ('DJIBOUTI', 42.6, 11.8), ('KENYA', 37.9, 0.5),
     ('SOUTH SUDAN', 30.5, 7.3), ('CHAD', 18.7, 15.5), ('TUNISIA', 9.5, 34.0), ('MOROCCO', -6.0, 32.0), ('PORTUGAL', -8.0, 39.6),
@@ -938,6 +995,12 @@ def draw(d):
             if la is not None and lo is not None and abs(la) < 85:
                 near.append(dict(o, lat=la, lon=lo, _far=_far(lo, la)))   # a far one keeps its panel section and number; it is only left out of the frame
     near = near[:9]
+    small = bool(panel)   # every map since 26 Dec 2026 (the owner: "Save this overall on your map design")
+    if small:   # the panel already names the type: the tag on the map is only the callsign, small (the owner 26 Dec 2026 "plane name takes up half of map")
+        for q in [d] + others:
+            cs = str((q.get('panel') or {}).get('callsign') or '').strip() if isinstance(q.get('panel'), dict) else ''
+            if cs and q.get('label'):
+                q['label'] = cs[:16]
     PW = 330 if panel else 0  # left info panel width (px), like ADS-B Exchange / Flightradar24
     # group: frame fitted to where the planes are now (close-up, like the DEXTER picture), lead centred; tracks may run off the edge
     fpts = [(float(o['track'][-1][0]) - 360 * round((float(o['track'][-1][0]) - _lead[0]) / 360), float(o['track'][-1][1])) for o in others
@@ -948,7 +1011,11 @@ def draw(d):
     else:
         X0, X1, Y0, Y1 = frame(fpts, d.get('bbox'), W - PW, H, 3.5)  # short track: ~600 km across, not ~1,200 (the owner 26 Oct 2026, RCH4950 4-min track); groups unchanged  # group: zoomed out more (the owner 25 Oct 2026)
     if not d.get('bbox'):   # over open sea: zoom out (same centre) until coast / a country is in the picture (the owner 26 Oct 2026, RANGR91 off Ireland)
-        X0, X1, Y0, Y1 = _widen_to_land(X0, X1, Y0, Y1)
+        if _carib(*track[-1]):   # islands never fill 40 % of the picture: that rule zoomed out to half the Americas. About 1,500 km across, wider only for the track or open sea
+            cx, cy, k = (X0 + X1) / 2, (Y0 + Y1) / 2, max(1, 14 / (X1 - X0))
+            X0, X1, Y0, Y1 = _widen_to_land(cx - (cx - X0) * k, cx + (X1 - cx) * k, cy - (cy - Y0) * k, cy + (Y1 - cy) * k, need=0.06, max_w=30)
+        else:
+            X0, X1, Y0, Y1 = _widen_to_land(X0, X1, Y0, Y1)
     if near:   # widen just enough (same centre) to fit every numbered plane
         cx, cy = (X0 + X1) / 2, (Y0 + Y1) / 2; hw, hh = (X1 - X0) / 2, (Y1 - Y0) / 2; r = hw / hh
         for o in near:
@@ -979,7 +1046,7 @@ def draw(d):
         _PLACED.append((px - w / 2, py - h if top else py - h / 2, px + w / 2, py if top else py + h / 2))
     _block(ends[1][0], ends[1][1], 80, 80, False)
     if d.get('label'):
-        _block(ends[1][0], ends[1][1] - span * 0.05, len(d['label']) * 10 + 30, 36, True)
+        _block(ends[1][0], ends[1][1] - span * (0.032 if small else 0.05), len(d['label']) * (8 if small else 10) + (12 if small else 30), 22 if small else 36, True)
     if len(track) > 1:
         _block(ends[0][0], ends[0][1], 24, 24, False)
         if d.get('start'):
@@ -1015,10 +1082,27 @@ def draw(d):
         ux, uy = ends[1][0] + span * 0.022, ends[1][1] + span * 0.018
         ax.text(ux, uy, under, color='#e6ebef', fontsize=12, fontweight='bold', ha='left', va='bottom', zorder=9, path_effects=halo)
         _block(ux + (len(under) * 8) / 2 * (X1 - X0) / ax.bbox.width, uy + span * 0.01, len(under) * 9 + 10, 22, False)
-    shown = 0
-    for n, lo, la, left in LABEL_PTS:
-        if shown >= 24:
+    shown, car = 0, _carib(*track[-1])
+    ab = ax.get_window_extent()
+    # country names first, bright enough for a phone, on every map (the owner 26 Dec 2026 "Missing country names", "Save this overall")
+    for n, spots in CARIB_NAMES if car else [(c[0], [(c[1], c[2])]) for c in COUNTRIES]:   # its usual place, else anywhere inside the visible part
+        for x, y in [merc_xy(*q) for q in spots] + ([] if car else _name_spots(n, X0, X1, Y0, Y1)):
+            px, py = ax.transData.transform((x, y)); w = len(n) * 11 + 8
+            box = (px - w / 2, py - 11, px + w / 2, py + 11)
+            if (box[0] < ab.x0 + 4 or box[2] > ab.x1 - 4 or py < ab.y0 + ab.height * 0.12 or py > ab.y1 - ab.height * 0.12
+                    or any(not (box[2] < b[0] or box[0] > b[2] or box[3] < b[1] or box[1] > b[3]) for b in _PLACED)):
+                continue
+            _PLACED.append(box)
+            ax.text(x, y, n, color='#b9c4cf', fontsize=12, fontweight='bold', ha='center', va='center', zorder=5, path_effects=halo)
             break
+    for n, lo, la, left in LABEL_PTS:
+        if shown >= (14 if car else 24):
+            break
+        # a name that would run off the picture goes on the other side of its dot
+        (px, py), w = ax.transData.transform(merc_xy(lo, la)), len(n) * 8 + 12
+        if py < ab.y0 + ab.height * 0.12:   # scale bar and altitude legend
+            continue
+        left = False if left and px - w < ab.x0 else True if not left and px + w > ab.x1 else left
         if n == under:
             continue
         x, y = merc_xy(lo, la)
@@ -1029,17 +1113,6 @@ def draw(d):
                     markeredgewidth=0.6 if base else 0, zorder=4)
             ax.text(x - dx if left else x + dx, y + dx, n, color='#c5d9a5' if base else S['label'], fontsize=10.5, ha='right' if left else 'left',
                     zorder=4, path_effects=halo)
-    # country names after the place names, only where they don't hit a place name, the plane or a tag (the owner 25 Oct 2026)
-    for n, lo, la in COUNTRIES:
-        x, y = merc_xy(lo, la)
-        if X0 < x < X1 and Y0 < y < Y1:
-            px, py = ax.transData.transform((x, y)); w = len(n) * (fs * 0.9) + 6
-            box = (px - w / 2, py - fs, px + w / 2, py + fs)
-            if any(not (box[2] < b[0] or box[0] > b[2] or box[3] < b[1] or box[1] > b[3]) for b in _PLACED):
-                continue
-            _PLACED.append(box)
-            ax.text(x, y, n, color=S['country'], fontsize=fs, fontweight='bold', ha='center', va='center', zorder=3,
-                    path_effects=[pe.withStroke(linewidth=2, foreground=S['land'])])
     pts = [merc_xy(*p) for p in track]
     tx, ty = zip(*pts)
     has_alt = any(a is not None for a in alts)
@@ -1095,7 +1168,7 @@ def draw(d):
             return False
         lab_up = _hit(False) and not _hit(True)
     if d.get('label'):  # callsign in a light filled box so it pops (the owner 24 Oct 2026)
-        ax.text(tx[-1], ty[-1] + (span * 0.035 if lab_up else -span * 0.05), d['label'], color='#111418', fontsize=14, fontweight='bold', ha='center',
+        ax.text(tx[-1], ty[-1] + (span * 0.035 if lab_up else -span * (0.032 if small else 0.05)), d['label'], color='#111418', fontsize=10 if small else 14, fontweight='bold', ha='center',
                 va='bottom' if lab_up else 'top', zorder=9, bbox=dict(boxstyle='round,pad=0.35', facecolor='#e9edf0', edgecolor='#9dbb6b', linewidth=1.5))
     for o in near:  # numbered nearby plane: its track (thinner), own silhouette (smaller), number badge beside it
         nx, ny = merc_xy(o['lon'], o['lat'])
