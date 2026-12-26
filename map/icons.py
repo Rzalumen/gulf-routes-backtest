@@ -139,4 +139,7 @@ def role(p):
             return ''
         if c in _CIVIL_TOO and not hx and 'HIDDEN' in str(pn.get('callsign') or '').upper():
             return ''
+        # US Coast Guard HC-144A / HC-27J (US military hex + bare 4-digit number) patrol the sea, they are not airlifters (C2317, 26 Dec 2026)
+        if c in ('CN35', 'C27J') and 'adf7c8' <= hx <= 'afffff' and len(str(p.get('reg') or '')) == 4 and str(p.get('reg')).isdigit():
+            return 'MARITIME PATROL'
     return lookup(c, p.get('category'))[0]

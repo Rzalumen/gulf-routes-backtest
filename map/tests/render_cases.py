@@ -5,7 +5,7 @@ import importlib.util, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); MAP = os.path.dirname(HERE)
 sys.path.insert(0, MAP)
 spec = importlib.util.spec_from_file_location('app', os.path.join(MAP, 'app.py')); app = importlib.util.module_from_spec(spec); spec.loader.exec_module(app)
-app.plane_photo = lambda h: (None, '')
+app.plane_photo = lambda h, d='': (None, '')
 app.time.strftime = lambda *a: 'TEST'
 def tk(s):
     out = []

@@ -332,7 +332,7 @@ def _fr24_photo(hexcode, ua):
     for r in (get('https://www.flightradar24.com/v1/search/web/find?query=%s&limit=10' % hexcode.upper()).get('results') or []):
         if r.get('type') == 'aircraft' and str((r.get('detail') or {}).get('hex') or '').lower() == hexcode:
             reg = r.get('id'); break
-    if not reg:
+    if not reg or _bare(reg):   # FR24 finds photos by registration only
         return None, ''
     j = get('https://api.flightradar24.com/common/v1/flight/list.json?query=%s&fetchBy=reg&limit=1' % urllib.parse.quote(reg))
     ims = ((((j.get('result') or {}).get('response') or {}).get('aircraftImages')) or [])
@@ -349,11 +349,13 @@ def _fr24_photo(hexcode, ua):
     return None, ''
 
 
-def _ps_photo(hexcode, ua):
+def _ps_photo(hexcode, ua, desc=''):
     """Planespotters photo of one airframe by hex -> (image, photographer) or (None, '')."""
     j = json.load(urllib.request.urlopen(urllib.request.Request('https://api.planespotters.net/pub/photos/hex/' + hexcode, headers=ua), timeout=2.5))
     ph = (j.get('photos') or [None])[0]
     src = (ph.get('thumbnail_large') or ph.get('thumbnail') or {}).get('src') if ph else None
+    if src and desc and 'coast-guard' not in str(ph.get('link') or '') and not _model_ok(ph.get('link'), desc):
+        src = None   # desc is sent only for a bare-number registration: this page names another aircraft
     if not src:
         return None, ''
     return Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request(src, headers=ua), timeout=2.5).read())).convert('RGB'), ph.get('photographer') or ''
@@ -369,6 +371,13 @@ def _model_ok(link, desc):
     if not nums:   # type name without a number (IAI Heron, 4 Nov 2026): maker AND model word must both be in the page name
         return len(words) >= 2 and words[0] in slug and words[1] in slug
     return words[0] in slug and any(re.search(r'(?<!\d)' + n + r'(?!\d)', slug) for n in nums)
+
+
+def _bare(reg):
+    """Registration of 1-5 digits only ('2013'): many air forces use the same number, so a photo filed under it can be another
+    aircraft (26 Dec 2026: US Coast Guard HC-130J 2013 ae5dec got hexdb.io's 2013.jpg, a Swedish business jet; Planespotters
+    has a Paraguayan Catalina under Coast Guard 2002's hex)."""
+    return bool(re.fullmatch(r'\d{1,5}', str(reg or '').strip()))
 
 
 _TYPE_PHOTO = {}  # (ICAO type, operator) -> (time, image, photographer): checked photo of another airframe of the same type and operator
@@ -389,7 +398,7 @@ def _own_reg_photo(p):
     (a bare '6055' once matched a Czech L-159 for a US Navy H-60)."""
     hx = str(p.get('hex') or '').lower()
     reg = str(p.get('reg') or '').strip() or next((str(c[1]) for c in (p.get('type_cands') or []) if isinstance(c, (list, tuple)) and len(c) == 2 and str(c[0]).lower() == hx and c[1]), '')   # bot sends 'reg' (type_cands holds other airframes only)
-    if not hx or not reg:
+    if not hx or not reg or (_bare(reg) and not p.get('type_desc')):   # a bare number with no type to check it against
         return None, ''
     c = _OWN_REG.get(hx)
     if c and time.time() - c[0] < 86400:
@@ -428,7 +437,7 @@ def photo_for(p):
                     bool(p.get('photo_same', True)))
         except Exception:
             pass
-    img, who = plane_photo(p.get('hex'))
+    img, who = plane_photo(p.get('hex'), (p.get('type_desc') or p.get('type_code') or '') if _bare(p.get('reg')) else '')
     if img is not None:
         return img, who, False
     img, who = _own_reg_photo(p)
@@ -438,7 +447,7 @@ def photo_for(p):
     if not tc:
         return None, '', False
     if not desc:
-        return _seed_photo(tc)
+        return _seed_photo(tc, p.get('type_op'))
     key = (tc, str(p.get('type_op') or ''))
     c = _TYPE_PHOTO.get(key)
     if c and time.time() - c[0] < 86400:
@@ -452,7 +461,7 @@ def photo_for(p):
             if c2[1]:
                 reqs.append('reg/' + urllib.parse.quote(str(c2[1])))
     if not reqs:
-        return _seed_photo(tc)
+        return _seed_photo(tc, p.get('type_op'))
     import concurrent.futures as cf
     def one(q):
         j = json.load(urllib.request.urlopen(urllib.request.Request('https://api.planespotters.net/pub/photos/' + q, headers=ua), timeout=2.5))
@@ -482,7 +491,7 @@ def photo_for(p):
             return im, w, True
         except Exception:
             pass
-    return _seed_photo(tc)
+    return _seed_photo(tc, p.get('type_op'))
 
 
 # Checked same-type photos for types the bot has no sister airframe for (the owner 4 Nov 2026: PAT71 C-26 adfd80, P-8 ae684c and
@@ -492,12 +501,21 @@ _SEED_TYPE = {
     'P8': ['reg/170480', 'reg/169009', 'reg/168428'],   # US Navy P-8A Poseidon
     'SW4': ['hex/adfd7f'], 'C26': ['hex/adfd7f'],        # USAF C-26B Metro 23 92-0373 (no US Army C-26 photo found)
     'HRON': ['reg/AS2132'],                              # IAI Heron 1, Armed Forces of Malta (no IAF Heron photo on Planespotters)
+    # US Coast Guard, each page name checked on Planespotters 26 Dec 2026
+    'C30J|USCG': ['hex/ae57d3', 'hex/ae5df1', 'hex/ae10eb'],   # HC-130J 2009 / 2018 / 2005
+    'C130|USCG': ['hex/adfe10', 'hex/adfe18', 'hex/adfe0e'],   # HC-130H 1704 / 1712 / 1702
+    'CN35|USCG': ['hex/ae223b', 'hex/ae223e', 'hex/ae223a'],   # HC-144A 2304 / 2307 / 2303
+    'C27J|USCG': ['hex/ae4cf7'],                               # HC-27J 2714
+    'H60|USCG': ['hex/ae27f2'],                                # MH-60T 6001
     'H60': ['reg/10-20314', 'reg/07-20074'],            # US Army UH-60M Black Hawk (MFO500C UH-60 97-26763 had none, 4 Nov 2026)
 }
 
 
-def _seed_photo(tc):
-    qs = _SEED_TYPE.get(str(tc or '').upper())
+def _seed_photo(tc, op=''):
+    tc = str(tc or '').upper()
+    if 'coast guard' in str(op or '').lower() and tc + '|USCG' in _SEED_TYPE:
+        tc += '|USCG'
+    qs = _SEED_TYPE.get(tc)
     if not qs:
         return None, '', False
     c = _TYPE_PHOTO.get((tc, 'seed'))
@@ -518,7 +536,7 @@ def _seed_photo(tc):
     return None, '', False
 
 
-def plane_photo(hexcode):
+def plane_photo(hexcode, desc=''):
     """Photo of this exact aircraft, used on every map (single, group, FR24 email, updates): Planespotters first (what
     ADS-B Exchange shows), then Flightradar24's real photo (JetPhotos), then hexdb.io. Cached per hex for 24 h; misses retried after 10 min."""
     hexcode = str(hexcode or '').lower().strip()
@@ -537,7 +555,7 @@ def plane_photo(hexcode):
     img, who, src_site, err = None, '', '', []
     ua = {'User-Agent': 'gulf-situation-map/1.0 (+https://t.me/gulfsituation)'}
     try:
-        img, who = _ps_photo(hexcode, ua)
+        img, who = _ps_photo(hexcode, ua, desc)
         if img is not None:
             src_site = 'planespotters'
     except Exception as e:
@@ -552,7 +570,7 @@ def plane_photo(hexcode):
     if img is None and not (dl and time.time() > dl):   # 3rd source: hexdb.io (airport-data.com photos) — had PAT71 C-26 94-00259 when the others had none (the owner 27 Oct 2026)
         try:
             u = urllib.request.urlopen(urllib.request.Request('https://hexdb.io/hex-image?hex=' + hexcode, headers=ua), timeout=2.5).read().decode('utf-8', 'ignore').strip()
-            if u.startswith('http') and u.lower().endswith(('.jpg', '.jpeg', '.png')):
+            if u.startswith('http') and u.lower().endswith(('.jpg', '.jpeg', '.png')) and not _bare(u.rsplit('/', 1)[-1].rsplit('.', 1)[0]):   # files are named by registration
                 img = Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request(u, headers=ua), timeout=2.5).read())).convert('RGB')
                 who, src_site = 'hexdb.io', 'hexdb'
         except Exception as e:
