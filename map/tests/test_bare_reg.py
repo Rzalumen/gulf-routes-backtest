@@ -14,12 +14,9 @@ W = {'planespotters.net/pub/photos/hex/ae10e8': slug('2002-fuerza-aerea-paraguay
      'planespotters.net/pub/photos/hex/ae0001': slug('08-8196-united-states-air-force-boeing-c-17a-globemaster-iii'),
      'planespotters.net/pub/photos/reg/2013': slug('20-13-united-arab-emirates-air-force-agustawestland-aw139')}
 IMG = {'ae5dec': '2013', 'ae4bf1': '2317', 'adfd86': '94-00259'}
-def card(n, alt): return '<div data-photo="%d"><a><img src="https://cdn.jetphotos.com/400/%d.jpg" alt="%s"/></a><a href="/photographer/9/photos">Ann &amp; Bo</a></div>' % (n, n, alt)
-JP = {'2013': card(1, '2013 - Dassault Mirage 2000-5 - Taiwan - Air Force') + card(2, '2013 - Lockheed Martin HC-130J Hercules - United States - US Coast Guard (USCG)')}
 GOT = []
 def fake(r, timeout=0):
     u = r.full_url; GOT.append(u)
-    if 'jetphotos.com/registration/' in u: return io.BytesIO(JP.get(u.rsplit('/', 1)[-1], '').encode() if JP else b'')
     for k, v in W.items():
         if u.endswith(k): return io.BytesIO(json.dumps(v).encode())
     if 'pub/photos' in u: return io.BytesIO(b'{"photos":[]}')
@@ -32,10 +29,7 @@ def go(hx, tc, desc, reg, op=''): im, who, same = app.photo_for({'hex': hx, 'typ
 assert go('ae5dec', 'C30J', 'x', '2013', 'US Coast Guard') == ('Dalton Hoch / JetPhotos', False)
 assert go('ae4bf1', 'CN35', 'x', '2317', 'US Coast Guard') == ('JetPhotos', False)
 app._JP_EXACT.clear(); app._JP.clear()
-J0 = 'Lockheed Martin HC-130J Hercules'
-assert go('ae5dec', 'C30J', J0, '2013', 'US Coast Guard') == ('Ann & Bo / JetPhotos', False) and GOT[-1].endswith('/2.jpg')   # the exact aircraft, not Taiwan's Mirage 2013
-assert go('896c5a', 'C30J', J0, '2013', 'UAE Air Force')[0] != 'Ann & Bo / JetPhotos'
-JP.clear(); app._JP.clear(); app._PHOTO.clear(); app._OWN_REG.clear(); app._TYPE_PHOTO.clear()   # JetPhotos has nothing: same-type photo
+app._PHOTO.clear(); app._OWN_REG.clear(); app._TYPE_PHOTO.clear()
 J = 'Lockheed Martin HC-130J Hercules'
 assert go('ae5dec', 'C30J', J, '2013', 'US Coast Guard') == ('2009-united-states-coast-guard-lockheed-martin-hc-130j-hercules', True)
 assert go('ae10e8', 'C30J', J, '2002', 'US Coast Guard')[1] is True                       # Catalina refused -> same type
@@ -51,4 +45,5 @@ import icons
 R = lambda hx, tc, reg, cat='': icons.role({'hex': hx, 'type_code': tc, 'reg': reg, 'category': cat})
 assert R('ae4bf1', 'CN35', '2317') == 'MARITIME PATROL' and R('ae4cf7', 'C27J', '2714') == 'MARITIME PATROL'
 assert R('ae1234', 'CN35', '96-6042') == 'AIRLIFT' and R('4b8234', 'CN35', '2317') == 'AIRLIFT' and R('ae5dec', 'C30J', '2013', 'SEARCH AND RESCUE') == 'SEARCH AND RESCUE'
+assert not any('jetphotos.com/registration' in u for u in GOT)
 print('ok')
