@@ -12,6 +12,7 @@ POST /draw  JSON  -> image/jpeg
   others   optional group alert: [{track, label, heading, type_code}, ...] planes flying with the lead; all kept in frame
 GET /health -> "ok"
 """
+import html
 import hmac, io, json, math, os, re, textwrap, threading, time, urllib.parse, urllib.request
 
 import matplotlib
@@ -426,6 +427,52 @@ def _own_reg_photo(p):
     return img, who
 
 
+def _jp_coast_guard(p):
+    """JetPhotos photo of this exact US Coast Guard aircraft: the picture's own text must name its number AND the US Coast Guard
+    (26 Dec 2026, the owner: if the exact airframe has a photo, use it; C2013 and C2317 are only on JetPhotos)."""
+    hx = str(p.get('hex') or '').lower(); reg = str(p.get('reg') or '').strip()
+    if not hx or not re.fullmatch(r'\d{4}', reg) or 'coast guard' not in str(p.get('type_op') or '').lower():
+        return None, ''
+    c = _JP.get(hx)
+    if c and time.time() - c[0] < 86400:
+        return c[1], c[2]
+    dl = getattr(_REQ, 'deadline', 0)
+    if dl and time.time() > dl:
+        return None, ''
+    ua = {'User-Agent': 'gulf-situation-map/1.0 (+https://t.me/gulfsituation)'}
+    img, who = None, ''
+    if hx in _JP_EXACT:
+        try:
+            u, who = _JP_EXACT[hx]
+            img = Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request(u, headers=ua), timeout=4).read())).convert('RGB')
+            _JP[hx] = (time.time(), img, who)
+            return img, who
+        except Exception as e:
+            img, who = None, ''; _PHOTO_ERR[hx] = (_PHOTO_ERR.get(hx, '') + ' | jetphotos cdn ' + repr(e)[:120]).strip(' |')
+    try:
+        h = urllib.request.urlopen(urllib.request.Request('https://www.jetphotos.com/registration/' + reg, headers=ua), timeout=5).read().decode('utf-8', 'ignore')
+        for card in h.split('data-photo="')[1:]:
+            m = re.search(r'<img src="(https://cdn\.jetphotos\.com/[^"]+)" alt="' + reg + r' - [^"]*US Coast Guard', card)
+            if m:
+                img = Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request(m.group(1), headers=ua), timeout=4).read())).convert('RGB')
+                w = re.search(r'href="/photographer/\d+/photos[^"]*"[^>]*>([^<]+)<', card)
+                who = (html.unescape(w.group(1)).strip() + ' / ' if w else '') + 'JetPhotos'
+                break
+    except Exception as e:
+        img = None; _PHOTO_ERR[hx] = (_PHOTO_ERR.get(hx, '') + ' | jetphotos ' + repr(e)[:120]).strip(' |')
+    if len(_JP) > 100:   # bounded: holds decoded images
+        _JP.clear()
+    _JP[hx] = (time.time(), img, who) if img is not None else (time.time() - 86400 + 600, None, '')
+    return img, who
+
+
+_JP = {}  # hex -> (time, image, credit)
+_JP_EXACT = {   # this exact aircraft, page read on JetPhotos 26 Dec 2026
+    'ae5dec': ('https://cdn.jetphotos.com/400/5/754822_1787102682.jpg', 'Dalton Hoch / JetPhotos'),   # USCG HC-130J 2013, photo 12204605
+    'ae4bf1': ('https://cdn.jetphotos.com/400/6/972809_1714586676.jpg', 'JetPhotos'),                 # USCG HC-144A 2317, photo 11335172
+}
+
+
 def photo_for(p):
     """Photo for a panel: this airframe's own photo; if no source has one, a Planespotters photo of another airframe of the
     same type AND operator (bot sends type_cands [hex, reg], type_desc, type_op), only when the photo page names the same
@@ -438,6 +485,9 @@ def photo_for(p):
         except Exception:
             pass
     img, who = plane_photo(p.get('hex'), (p.get('type_desc') or p.get('type_code') or '') if _bare(p.get('reg')) else '')
+    if img is not None:
+        return img, who, False
+    img, who = _jp_coast_guard(p)
     if img is not None:
         return img, who, False
     img, who = _own_reg_photo(p)
@@ -1332,8 +1382,9 @@ def photo_check(hexcode):  # diagnostics: what happens when we ask for this airc
         return Response('bad hex', status=400)
     _PHOTO.pop(hexcode.lower(), None); _PHOTO_ERR.pop(hexcode.lower(), None)
     _REQ.deadline = time.time() + 12   # fresh deadline: a stale one from an earlier /draw on this thread made it say "no photo" instantly (26 Oct 2026)
-    t = time.time(); img, who = plane_photo(hexcode)
-    return {'hex': hexcode, 'ok': img is not None, 'size': img.size if img is not None else None, 'photographer': who,
+    _JP.pop(hexcode.lower(), None)
+    t = time.time(); img, who, same = photo_for({'hex': hexcode, 'reg': request.args.get('reg'), 'type_op': request.args.get('op'), 'type_code': request.args.get('type')})
+    return {'hex': hexcode, 'same_type': same, 'ok': img is not None, 'size': img.size if img is not None else None, 'photographer': who,
             'source': _PHOTO_SRC.get(hexcode.lower()), 'error': _PHOTO_ERR.get(hexcode.lower()), 'seconds': round(time.time() - t, 2)}
 
 
