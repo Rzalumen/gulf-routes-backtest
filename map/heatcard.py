@@ -70,7 +70,7 @@ def closeup(d, w, h):
     g.text((20, h - 70), '%d KM' % km, font=font(38), fill=WHITE)
     if any(p[3] for p in pts):
         g.rectangle([w - 208, 14, w - 14, 116], fill=(18, 20, 13, 205))
-        for i, (c, t) in enumerate(((RED, 'NOW'), (YELLOW, 'EARLIER'))):
+        for i, (c, t) in enumerate(((RED, 'LATEST'), (YELLOW, 'EARLIER'))):
             g.rectangle([w - 194, 28 + i * 46, w - 172, 50 + i * 46], fill=c)
             g.text((w - 160, 16 + i * 46), t, font=font(38), fill=WHITE)
     return im
