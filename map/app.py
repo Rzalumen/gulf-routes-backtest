@@ -1740,5 +1740,17 @@ def heatcard_route():   # HEAT WATCH card (the owner 27 Dec 2026); any error sta
         return Response('bad input: %s' % str(e)[:120], status=400)
 
 
+@app.post('/seacard')
+def seacard_route():   # CUBA / CARIBBEAN MARITIME WATCH card (the owner 28 Dec 2026); any error status = the bot posts the text alone
+    d = request.get_json(force=True, silent=True) or {}
+    if _bad_key(d.get('key')):
+        return Response('bad key', status=403)
+    try:
+        import seacard, sys
+        return Response(seacard.draw(d, sys.modules[__name__]), mimetype='image/jpeg')
+    except (ValueError, TypeError, KeyError, IndexError) as e:
+        return Response('bad input: %s' % str(e)[:120], status=400)
+
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 8080)))
