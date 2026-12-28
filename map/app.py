@@ -36,8 +36,10 @@ import patterns as _pt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 1280, 720
-S = dict(land='#2c333b', sea='#161c22', border='#66717d', coast='#4b5560', label='#cfd6dd', country='#7d8893',
-         halo='#000000', track='#ffb000', bar='#0f1317', bar_text='#9dbb6b', tag='#ffffff')  # Ops Slate (the owner 24 Oct 2026)
+S = dict(land='#444b53', sea='#10161c', border='#7e8995', coast='#636d78', label='#e7eef5', country='#7d8893',
+         halo='#000000', track='#ffb000', bar='#0f1317', bar_text='#9dbb6b', tag='#ffffff')  # Ops Slate (the owner 24 Oct 2026); land, lines and names brighter, more contrast (the owner 28 Dec 2026)
+
+TAG_FS = 8   # name tag on a plane, pt (the owner 28 Dec 2026: "The tags should be smaller"; was 10)
 
 
 def merc_xy(lon, lat):
@@ -142,13 +144,13 @@ def _detail(ax, X0, X1, Y0, Y1, span):
     if _pick(HL, X0, X1, Y0, Y1):  # Caspian Sea drawn as water (the owner 25 Oct 2026)
         ax.add_collection(_polys(HL, X0, X1, Y0, Y1, facecolors=S['sea'], edgecolors=S['coast'], linewidths=0.8, zorder=1.5), autolim=False)
     _in = lambda k: [DETAIL[k][i][4] for i in _pick(DETAIL[k], X0, X1, Y0, Y1)]
-    ax.add_collection(_polys(DETAIL['urban'], X0, X1, Y0, Y1, facecolors='#3a424c', edgecolors='none', zorder=1.2), autolim=False)  # built-up areas
+    ax.add_collection(_polys(DETAIL['urban'], X0, X1, Y0, Y1, facecolors='#525a64', edgecolors='none', zorder=1.2), autolim=False)  # built-up areas
     ax.add_collection(_polys(DETAIL['lakes'], X0, X1, Y0, Y1, facecolors=S['sea'], edgecolors=S['coast'], linewidths=0.5, zorder=1.5), autolim=False)
     if span < 40:
-        ax.add_collection(LineCollection(_in('rivers'), colors='#2e4d63', linewidths=0.9, zorder=1.6), autolim=False)
+        ax.add_collection(LineCollection(_in('rivers'), colors='#46657b', linewidths=0.9, zorder=1.6), autolim=False)
     if span < 25:
-        ax.add_collection(LineCollection(_in('prov'), colors='#3d454f', linewidths=0.6, linestyles=(0, (1.5, 2)), zorder=1.7), autolim=False)
-        ax.add_collection(LineCollection(_in('roads'), colors='#4d5560', linewidths=0.7, zorder=1.8), autolim=False)
+        ax.add_collection(LineCollection(_in('prov'), colors='#555d67', linewidths=0.6, linestyles=(0, (1.5, 2)), zorder=1.7), autolim=False)
+        ax.add_collection(LineCollection(_in('roads'), colors='#656d78', linewidths=0.7, zorder=1.8), autolim=False)
 LOGO = np.asarray(Image.open(os.path.join(HERE, 'logo.png')).convert('RGB').resize((50, 50)))
 
 # Places shown when inside the frame: (name, lon, lat, label on the left?)
@@ -813,6 +815,44 @@ def _kv(fig, xk, xv, y, key, v, kfs, vfs):
 _FAR_KM = 1500   # a wingman or numbered nearby plane further than this from the lead is not used to frame the picture
 
 
+def _tag_layout(items, blocked, area):
+    """Name tags for a map with several planes (the owner 28 Dec 2026: "The tags must be clear … too squished and not clear which is what").
+    items: [(plane x, plane y, tag w, tag h)] in pixels. Every tag gets its own clear spot near its plane: no tag on another tag or plane,
+    leader lines do not cross each other, another plane or another tag. Returns the tag centres."""
+    n = len(items); pos = [None] * n
+    hit = lambda a, b, p=0: a[0] - p < b[2] and a[2] + p > b[0] and a[1] - p < b[3] and a[3] + p > b[1]
+    box = lambda i, c: (c[0] - items[i][2] / 2, c[1] - items[i][3] / 2, c[0] + items[i][2] / 2, c[1] + items[i][3] / 2)
+    side = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    cross = lambda a, b, c, e: side(a, b, c) * side(a, b, e) < 0 and side(c, e, a) * side(c, e, b) < 0
+    def seg_box(a, b, q):
+        return any(q[0] < a[0] + (b[0] - a[0]) * t / 8 < q[2] and q[1] < a[1] + (b[1] - a[1]) * t / 8 < q[3] for t in range(1, 8))
+    cand = []
+    for x, y, w, h in items:
+        cand.append([(x + math.cos(t) * (rr + abs(math.cos(t)) * w / 2), y + math.sin(t) * (rr + h / 2), rr + (0 if abs(math.cos(t)) < 0.1 else 6))
+                     for rr in (24, 42, 64, 90, 120, 155, 195) for t in (math.pi * k / 8 for k in range(16))])
+    planes = [(x - 19, y - 19, x + 19, y + 19) for x, y, _, _ in items]
+    def cost(i, c):
+        b, me = box(i, c), items[i][:2]; v = c[2]
+        if b[0] < area[0] or b[2] > area[2] or b[1] < area[1] or b[3] > area[3]:
+            v += 3000
+        v += 900 * sum(hit(b, q) for q in planes) + 500 * sum(hit(b, q, 3) for q in blocked)
+        for j in range(n):
+            if j == i:
+                continue
+            v += 350 * seg_box(me, c, (planes[j][0] + 7, planes[j][1] + 7, planes[j][2] - 7, planes[j][3] - 7))
+            if pos[j]:
+                bj, oj = box(j, pos[j]), items[j][:2]
+                v += 1500 * hit(b, bj, 7) + 700 * cross(me, c, oj, pos[j]) + 700 * seg_box(me, c, bj) + 700 * seg_box(oj, pos[j], b)
+        return v
+    crowd = lambda i: sum(1 / (30 + math.hypot(items[i][0] - q[0], items[i][1] - q[1])) for q in items)
+    order = sorted(range(n), key=crowd)
+    for _ in range(3):
+        for i in order:
+            pos[i] = None
+            pos[i] = min(cand[i], key=lambda c: cost(i, c))
+    return pos
+
+
 def _fit_text(fig, x, y, s, maxpx, **kw):
     """Text at pixel (x, y) cut with '…' so it is never wider than maxpx pixels (measured, not guessed)."""
     t = fig.text(x / W, y / H, s, **kw)
@@ -1054,7 +1094,8 @@ def draw(d):
         px, py = ax.transData.transform((x, y))
         _PLACED.append((px - w / 2, py - h if top else py - h / 2, px + w / 2, py if top else py + h / 2))
     _block(ends[1][0], ends[1][1], 80, 80, False)
-    if d.get('label'):
+    multi = [o for o in others if o.get('label')] or near   # several planes: tags placed together by _tag_layout
+    if d.get('label') and not multi:
         _block(ends[1][0], ends[1][1] - span * (0.032 if small else 0.05), len(d['label']) * (8 if small else 10) + (12 if small else 30), 22 if small else 36, True)
     if len(track) > 1:
         _block(ends[0][0], ends[0][1], 24, 24, False)
@@ -1063,7 +1104,6 @@ def draw(d):
     for o in others:
         ox, oy = merc_xy(float(o['track'][-1][0]), float(o['track'][-1][1]))
         _block(ox, oy, 80, 80, False)
-        _block(ox, oy + (-span * 0.04 if oy < ends[1][1] else span * 0.035 + span * 0.02), len(o.get('label') or '') * (8 if small else 10) + (12 if small else 30), 22 if small else 36, True)
     for o in near:
         nx, ny = merc_xy(o['lon'], o['lat'])
         _block(nx, ny, 60, 60, False)
@@ -1093,6 +1133,25 @@ def draw(d):
         _block(ux + (len(under) * 8) / 2 * (X1 - X0) / ax.bbox.width, uy + span * 0.01, len(under) * 9 + 10, 22, False)
     shown, car = 0, _carib(*track[-1])
     ab = ax.get_window_extent()
+    tags = []   # [plane x, y, text, tag centre x, y, colour] in map units
+    if multi and d.get('label'):
+        cr = lambda a: alt_color(a) if isinstance(a, (int, float)) else '#9dbb6b'
+        q_ = [(ends[1], d['label'], cr(alts[-1] if alts else None))]
+        q_ += [(merc_xy(float(o['track'][-1][0]), float(o['track'][-1][1])), o['label'], cr(o['track'][-1][2] if len(o['track'][-1]) > 2 else None)) for o in others if o.get('label')]
+        for o in near:
+            pc_ = o.get('panel') if isinstance(o.get('panel'), dict) else {}
+            nm_ = _tag(str(pc_.get('callsign') or ''), str(pc_.get('type') or '')) if pc_.get('callsign') else ''
+            q_.append((merc_xy(o['lon'], o['lat']), ' · '.join(z for z in (str(o.get('n') or ''), nm_) if z), cr(o.get('alt'))))
+        q_ = [z for z in q_ if X0 < z[0][0] < X1 and Y0 < z[0][1] < Y1]
+        it = []
+        for (x, y), lab, _c in q_:
+            t_ = fig.text(0, 0, lab, fontsize=TAG_FS, fontweight='bold'); w_ = t_.get_window_extent().width + 8; t_.remove()
+            px, py = ax.transData.transform((x, y)); it.append((px, py, w_, 18))
+        own = [b for b in _PLACED if not any(abs((b[0] + b[2]) / 2 - z[0]) < 2 and abs((b[1] + b[3]) / 2 - z[1]) < 2 for z in it)]   # not the planes themselves
+        inv = ax.transData.inverted()
+        for ((x, y), lab, c_), (cx_, cy_, _r), (_a, _b, w_, h_) in zip(q_, _tag_layout(it, own, (ab.x0 + 8, 92, ab.x1 - 8, H - 68)), it):
+            _PLACED.append((cx_ - w_ / 2 - 3, cy_ - h_ / 2 - 3, cx_ + w_ / 2 + 3, cy_ + h_ / 2 + 3))
+            tags.append((x, y, lab) + tuple(inv.transform((cx_, cy_))) + (c_,))
     # country names first, bright enough for a phone, on every map (the owner 26 Dec 2026 "Missing country names", "Save this overall")
     for n, spots in CARIB_NAMES if car else [(c[0], [(c[1], c[2])]) for c in COUNTRIES]:   # its usual place, else anywhere inside the visible part
         for x, y in [merc_xy(*q) for q in spots] + ([] if car else _name_spots(n, X0, X1, Y0, Y1)):
@@ -1102,7 +1161,7 @@ def draw(d):
                     or any(not (box[2] < b[0] or box[0] > b[2] or box[3] < b[1] or box[1] > b[3]) for b in _PLACED)):
                 continue
             _PLACED.append(box)
-            ax.text(x, y, n, color='#b9c4cf', fontsize=12, fontweight='bold', ha='center', va='center', zorder=5, path_effects=halo)
+            ax.text(x, y, n, color='#d1dce7', fontsize=12, fontweight='bold', ha='center', va='center', zorder=5, path_effects=halo)
             break
     for n, lo, la, left in LABEL_PTS:
         if shown >= (14 if car else 24):
@@ -1142,7 +1201,7 @@ def draw(d):
         if cur:
             gsegs.append(cur)
         if segs2:
-            ax.add_collection(LineCollection(segs2, colors=cols, linewidths=6, alpha=0.10, capstyle='round', zorder=5))  # soft glow (thinner, the owner 24 Oct 2026)
+            ax.add_collection(LineCollection(segs2, colors=cols, linewidths=6, alpha=0.10, capstyle='round', zorder=4.9))  # soft glow (thinner, the owner 24 Oct 2026)
             ax.add_collection(LineCollection(segs2, colors='#000000', linewidths=4, alpha=0.35, capstyle='round', zorder=5))
             ax.add_collection(LineCollection(segs2, colors=cols, linewidths=2.2, capstyle='round', zorder=6))
         if gsegs:
@@ -1165,8 +1224,13 @@ def draw(d):
     for path, al in icons.markers(shape, hd):  # own silhouette, sized by aircraft, coloured by altitude
         ax.plot(tx[-1], ty[-1], marker=path, markersize=size * 1.4, color=pc, markeredgecolor='#000000', markeredgewidth=0.9,
                 alpha=al, linestyle='none', zorder=8)
+    for x, y, lab, lx_, ly_, c_ in tags:   # tag border = the plane's own colour, line from the plane to its tag
+        ax.plot([x, lx_], [y, ly_], color='#000000', lw=3.2, alpha=0.6, zorder=7.4)
+        ax.plot([x, lx_], [y, ly_], color='#ffffff', lw=1.5, zorder=7.5)
+        ax.text(lx_, ly_, lab, color='#111418', fontsize=TAG_FS, fontweight='bold', ha='center', va='center', zorder=10,
+                bbox=dict(boxstyle='round,pad=0.25', facecolor='#ffffff', edgecolor=c_, linewidth=1.6))
     lab_up = False
-    if d.get('label') and near:   # a nearby plane under the tag would be hidden → tag above the lead instead (the owner 26 Oct 2026)
+    if d.get('label') and near and not tags:   # a nearby plane under the tag would be hidden → tag above the lead instead (the owner 26 Oct 2026)
         lw_ = (len(d['label']) * 10 + 30) / 2 + 12
         def _hit(up):
             lx, ly = ax.transData.transform((tx[-1], ty[-1]))
@@ -1176,9 +1240,9 @@ def draw(d):
                     return True
             return False
         lab_up = _hit(False) and not _hit(True)
-    if d.get('label'):  # callsign in a light filled box so it pops (the owner 24 Oct 2026)
-        ax.text(tx[-1], ty[-1] + (span * 0.035 if lab_up else -span * (0.032 if small else 0.05)), d['label'], color='#111418', fontsize=10 if small else 14, fontweight='bold', ha='center',
-                va='bottom' if lab_up else 'top', zorder=9, bbox=dict(boxstyle='round,pad=0.35', facecolor='#e9edf0', edgecolor='#9dbb6b', linewidth=1.5))
+    if d.get('label') and not tags:  # callsign in a light filled box so it pops (the owner 24 Oct 2026)
+        ax.text(tx[-1], ty[-1] + (span * 0.035 if lab_up else -span * (0.032 if small else 0.05)), d['label'], color='#111418', fontsize=TAG_FS if small else 14, fontweight='bold', ha='center',
+                va='bottom' if lab_up else 'top', zorder=9, bbox=dict(boxstyle='round,pad=%s' % (0.25 if small else 0.35), facecolor='#ffffff', edgecolor='#9dbb6b', linewidth=1.5))
     for o in near:  # numbered nearby plane: its track (thinner), own silhouette (smaller), number badge beside it
         nx, ny = merc_xy(o['lon'], o['lat'])
         ntk = o.get('track') or []
@@ -1198,6 +1262,8 @@ def draw(d):
         for path, al in icons.markers(nshape, o.get('heading') if isinstance(o.get('heading'), (int, float)) else 0):
             ax.plot(nx, ny, marker=path, markersize=nsize * 1.1, color=alt_color(na) if na is not None else S['track'],
                     markeredgecolor='#000000', markeredgewidth=0.7, alpha=al, linestyle='none', zorder=8)
+        if tags:
+            continue
         bx, by = nx + span * 0.02, ny + span * 0.02
         if d.get('label'):   # badge on the first corner that is clear of the lead's callsign tag
             lx, ly = ax.transData.transform((tx[-1], ty[-1])); ly += 50 if lab_up else -50
@@ -1209,13 +1275,6 @@ def draw(d):
                     break
         ax.text(bx, by, str(o.get('n') or ''), color='#111418', fontsize=11, fontweight='bold', ha='center',
                 va='center', zorder=9, bbox=dict(boxstyle='circle,pad=0.25', facecolor='#e9edf0', edgecolor='#9dbb6b', linewidth=1.2))
-    # group maps (the owner 28 Dec 2026): a wingman's tag never covers another tag or plane; [x0, y0, x1, y1] in pixels
-    def _tagbox(x, y, lab, top):
-        px_, py_ = ax.transData.transform((x, y)); w_ = len(lab) * (8 if small else 10) + 16; h_ = 24 if small else 34
-        return (px_ - w_ / 2, py_ - h_ if top else py_, px_ + w_ / 2, py_ if top else py_ + h_)
-    taken = [_tagbox(tx[-1], ty[-1] - span * (0.032 if small else 0.05), d['label'], True)] if d.get('label') else []
-    for q in [(tx[-1], ty[-1])] + [merc_xy(float(o['track'][-1][0]), float(o['track'][-1][1])) for o in others]:
-        qx, qy = ax.transData.transform(q); taken.append((qx - 14, qy - 14, qx + 14, qy + 14))
     for o in others:  # each wingman: same track style, own silhouette, callsign tag above the plane
         ot = o['track']; op = [merc_xy(float(p[0]), float(p[1])) for p in ot]
         oa = [(p[2] if len(p) > 2 else None) for p in ot]; og = [bool(len(p) > 3 and p[3]) for p in ot]
@@ -1238,20 +1297,6 @@ def draw(d):
         for path, al in icons.markers(oshape, oh):
             ax.plot(op[-1][0], op[-1][1], marker=path, markersize=osize * 1.4, color=alt_color(oa[-1]) if has_alt else S['track'],
                     markeredgecolor='#000000', markeredgewidth=0.9, alpha=al, linestyle='none', zorder=8)
-        if o.get('label'):  # tag on the side away from the lead (lead's tag sits under the lead)
-            below = op[-1][1] < ty[-1]
-            spots = [(0, -span * 0.04, True) if below else (0, span * 0.035, False)]   # the usual spot first
-            spots += [(kx * span, ky * span * sg_, ky * sg_ < 0) for ky in (0.04, 0.075, 0.11, 0.145) for sg_ in ((-1, 1) if below else (1, -1)) for kx in (0, 0.07, -0.07)]
-            def _over(sp_):
-                b_ = _tagbox(op[-1][0] + sp_[0], op[-1][1] + sp_[1], o['label'], sp_[2])
-                return sum(max(0, min(b_[2], t[2]) - max(b_[0], t[0])) * max(0, min(b_[3], t[3]) - max(b_[1], t[1])) for t in taken)
-            sp = next((q for q in spots if not _over(q)), None) or min(spots, key=_over)
-            taken.append(_tagbox(op[-1][0] + sp[0], op[-1][1] + sp[1], o['label'], sp[2]))
-            if sp is not spots[0]:   # moved tag: thin line back to its plane
-                ax.plot([op[-1][0], op[-1][0] + sp[0]], [op[-1][1], op[-1][1] + sp[1]], color='#9dbb6b', lw=1.2, zorder=7)
-            ax.text(op[-1][0] + sp[0], op[-1][1] + sp[1], o['label'], color='#111418', fontsize=10 if small else 13, fontweight='bold',
-                    ha='center', va='top' if sp[2] else 'bottom',
-                    zorder=9, bbox=dict(boxstyle='round,pad=0.3', facecolor='#e9edf0', edgecolor='#9dbb6b', linewidth=1.2))
     fig.patches.append(matplotlib.patches.Rectangle((0, 1 - 58 / H), 1, 58 / H, transform=fig.transFigure, color=S['bar'], alpha=0.85, zorder=10))
     fig.figimage(LOGO, xo=14, yo=H - 54, zorder=12)
     fig.text(76 / W, 1 - 30 / H, 'gulf situation', color='#7d8893', fontsize=11, va='center', zorder=11)
