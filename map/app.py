@@ -1209,6 +1209,13 @@ def draw(d):
                     break
         ax.text(bx, by, str(o.get('n') or ''), color='#111418', fontsize=11, fontweight='bold', ha='center',
                 va='center', zorder=9, bbox=dict(boxstyle='circle,pad=0.25', facecolor='#e9edf0', edgecolor='#9dbb6b', linewidth=1.2))
+    # group maps (the owner 28 Dec 2026): a wingman's tag never covers another tag or plane; [x0, y0, x1, y1] in pixels
+    def _tagbox(x, y, lab, top):
+        px_, py_ = ax.transData.transform((x, y)); w_ = len(lab) * (8 if small else 10) + 16; h_ = 24 if small else 34
+        return (px_ - w_ / 2, py_ - h_ if top else py_, px_ + w_ / 2, py_ if top else py_ + h_)
+    taken = [_tagbox(tx[-1], ty[-1] - span * (0.032 if small else 0.05), d['label'], True)] if d.get('label') else []
+    for q in [(tx[-1], ty[-1])] + [merc_xy(float(o['track'][-1][0]), float(o['track'][-1][1])) for o in others]:
+        qx, qy = ax.transData.transform(q); taken.append((qx - 14, qy - 14, qx + 14, qy + 14))
     for o in others:  # each wingman: same track style, own silhouette, callsign tag above the plane
         ot = o['track']; op = [merc_xy(float(p[0]), float(p[1])) for p in ot]
         oa = [(p[2] if len(p) > 2 else None) for p in ot]; og = [bool(len(p) > 3 and p[3]) for p in ot]
@@ -1233,8 +1240,17 @@ def draw(d):
                     markeredgecolor='#000000', markeredgewidth=0.9, alpha=al, linestyle='none', zorder=8)
         if o.get('label'):  # tag on the side away from the lead (lead's tag sits under the lead)
             below = op[-1][1] < ty[-1]
-            ax.text(op[-1][0], op[-1][1] + (-span * 0.04 if below else span * 0.035), o['label'], color='#111418', fontsize=10 if small else 13, fontweight='bold',
-                    ha='center', va='top' if below else 'bottom',
+            spots = [(0, -span * 0.04, True) if below else (0, span * 0.035, False)]   # the usual spot first
+            spots += [(kx * span, ky * span * sg_, ky * sg_ < 0) for ky in (0.04, 0.075, 0.11, 0.145) for sg_ in ((-1, 1) if below else (1, -1)) for kx in (0, 0.07, -0.07)]
+            def _over(sp_):
+                b_ = _tagbox(op[-1][0] + sp_[0], op[-1][1] + sp_[1], o['label'], sp_[2])
+                return sum(max(0, min(b_[2], t[2]) - max(b_[0], t[0])) * max(0, min(b_[3], t[3]) - max(b_[1], t[1])) for t in taken)
+            sp = next((q for q in spots if not _over(q)), None) or min(spots, key=_over)
+            taken.append(_tagbox(op[-1][0] + sp[0], op[-1][1] + sp[1], o['label'], sp[2]))
+            if sp is not spots[0]:   # moved tag: thin line back to its plane
+                ax.plot([op[-1][0], op[-1][0] + sp[0]], [op[-1][1], op[-1][1] + sp[1]], color='#9dbb6b', lw=1.2, zorder=7)
+            ax.text(op[-1][0] + sp[0], op[-1][1] + sp[1], o['label'], color='#111418', fontsize=10 if small else 13, fontweight='bold',
+                    ha='center', va='top' if sp[2] else 'bottom',
                     zorder=9, bbox=dict(boxstyle='round,pad=0.3', facecolor='#e9edf0', edgecolor='#9dbb6b', linewidth=1.2))
     fig.patches.append(matplotlib.patches.Rectangle((0, 1 - 58 / H), 1, 58 / H, transform=fig.transFigure, color=S['bar'], alpha=0.85, zorder=10))
     fig.figimage(LOGO, xo=14, yo=H - 54, zorder=12)
