@@ -47,7 +47,8 @@ def parse(tx):
     if m: return {'k': 'flight plan', 'from': m[1], 'to': m[2]}
     m = re.search(r'/AF([A-Z]{4}),([A-Z]{4})', tx)
     if m: return {'k': 'route', 'from': m[1], 'to': m[2]}
-    m = re.search(r'/PSN[0-9NSEW]+,\d+,\d+,([A-Z]{4}),(\d{6})', tx)
+    # this field is the NEXT waypoint: PPOS (present position) and INTC (intercept point) are flight-computer words, not airfields
+    m = re.search(r'/PSN[0-9NSEW]+,\d+,\d+,(?!PPOS|INTC)([A-Z]{4}),(\d{6})', tx)
     if m: return {'k': 'position report', 'to': m[1], 'eta': m[2]}
     m = re.search(r'\b([A-Z]{4}) ARR ATIS', tx)
     if m: return {'k': 'arrival ATIS request', 'to': m[1]}
@@ -268,6 +269,7 @@ def selftest():
     assert parse('/ETMATYA.TI2/LLER ARR ATIS E 1450Z')['to'] == 'LLER'
     assert parse('#MDWXR/ID60002A,RCH845,AMZA2960C300/MR4,65/MTLLOV,0414') is None   # weather request ≠ destination
     assert parse('KSEA DEP ATIS') is None
+    assert parse('POS/ID56069S,,/DC28122026,004652/MR17,/ET280407/PSN24314E055284,004652,290,PPOS,280057,IMLIP') is None
     assert callsign('#MDINI/ID50104A,RCH5040,JBBGDR30D294') == 'RCH5040'
     assert mil('ae07b0') and mil('43c6fa') and not mil('a5d1b9')
     assert country('738a45') == 'IL' and country('154f2a') == 'RU' and country('780a1b') == 'CN' and country('a5d1b9') == ''
