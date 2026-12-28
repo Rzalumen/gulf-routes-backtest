@@ -39,6 +39,8 @@ W, H = 1280, 720
 S = dict(land='#444b53', sea='#10161c', border='#7e8995', coast='#636d78', label='#e7eef5', country='#7d8893',
          halo='#000000', track='#ffb000', bar='#0f1317', bar_text='#9dbb6b', tag='#ffffff')  # Ops Slate (the owner 24 Oct 2026); land, lines and names brighter, more contrast (the owner 28 Dec 2026)
 
+ZOOM = 1.6   # frame = track or group size x this (the owner 28 Dec 2026: "too zoomed out", "city and country tags too big"; was 2.0)
+CITY_FS, LAND_FS = 8.5, 10   # place names, country names, pt (the owner 28 Dec 2026: "too zoomed out", "city and country tags too big"; were 10.5 and 12)
 TAG_FS = 8   # name tag on a plane, pt (the owner 28 Dec 2026: "The tags should be smaller"; was 10)
 
 
@@ -702,8 +704,8 @@ _REQ = threading.local()   # per-request photo deadline (review 25 Oct 2026)
 def _free(ax, x, y, name, left):
     """Skip a place label that would overlap one already drawn (screen pixels)."""
     px, py = ax.transData.transform((x, y))
-    w = len(name) * 7 + 10
-    box = (px - w if left else px, py - 4, px if left else px + w, py + 16)
+    w = len(name) * 6 + 9
+    box = (px - w if left else px, py - 4, px if left else px + w, py + 14)
     for b in _PLACED:
         if not (box[2] < b[0] or box[0] > b[2] or box[3] < b[1] or box[1] > b[3]):
             return False
@@ -753,14 +755,14 @@ def frame(track, bbox, aw=W, ah=H, min_w=3.5):
         pts = [merc_xy(*p) for p in track]
         dx = max(abs(x - cx) for x, y in pts); dy = max(abs(y - cy) for x, y in pts)
         w = max(2 * dx, 2 * dy * aw / ah) * 1.15
-        if w * 2.0 > 30:   # long track: fit the track itself instead of centring on the plane and zooming out once — the
+        if w * ZOOM > 30:   # long track: fit the track itself instead of centring on the plane and zooming out once — the
             xs = [x for x, y in pts]; ys = [y for x, y in pts]   # plane-centred frame doubled the area (the owner 27 Oct 2026, KC-135 62-3503 Med -> Lakenheath)
             cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-            w = max(max(xs) - min(xs), (max(ys) - min(ys)) * aw / ah) * 1.7
+            w = max(max(xs) - min(xs), (max(ys) - min(ys)) * aw / ah) * 1.4
             px, py = pts[-1]   # keep the plane and its label well inside (not under the bars / legend)
-            w = max(w, 30.0, abs(px - cx) / 0.27, abs(py - cy) / 0.24 * aw / ah); h = w * ah / aw
+            w = max(w, abs(px - cx) / 0.36, abs(py - cy) / 0.32 * aw / ah); h = w * ah / aw
             return cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
-    w = max(w, min_w) * 2.0  # one zoom level out
+    w = max(w, min_w) * ZOOM  # was 2.0
     h = w * ah / aw
     return cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
 
@@ -784,7 +786,7 @@ def _land_pts(X0, X1, Y0, Y1):
             break
     return on.sum() / len(pts)
 
-def _widen_to_land(X0, X1, Y0, Y1, need=0.4, max_w=60):
+def _widen_to_land(X0, X1, Y0, Y1, need=0.2, max_w=40):
     """Open-sea frame: widen around the same centre (x1.4 steps, at most max_w degrees across) until at least `need`
     of the picture is land, so the reader sees where the plane is (Atlantic Cross Watch, 26 Oct 2026)."""
     cx, cy, hw, hh = (X0 + X1) / 2, (Y0 + Y1) / 2, (X1 - X0) / 2, (Y1 - Y0) / 2
@@ -1059,13 +1061,18 @@ def draw(d):
         X0, X1, Y0, Y1 = frame(orb, None, W - PW, H, 3.0)   # orbit clearly visible + coast and place names around it
     else:
         X0, X1, Y0, Y1 = frame(fpts, d.get('bbox'), W - PW, H, 3.5)  # short track: ~600 km across, not ~1,200 (the owner 26 Oct 2026, RCH4950 4-min track); groups unchanged  # group: zoomed out more (the owner 25 Oct 2026)
-    if not d.get('bbox'):   # over open sea: zoom out (same centre) until coast / a country is in the picture (the owner 26 Oct 2026, RANGR91 off Ireland)
+    grp = fpts + [(o['lon'], o['lat']) for o in near if not o.get('_far')] if (others or near) and not d.get('bbox') else []
+    if len(grp) > 1:   # several planes: centred on all of them, as close as the planes and their tags allow (the owner 28 Dec 2026: "too zoomed out", "city and country tags too big")
+        gx, gy = zip(*[merc_xy(*p[:2]) for p in (grp if others else [track[-1]] + grp[len(fpts):])]); cx, cy = (min(gx) + max(gx)) / 2, (min(gy) + max(gy)) / 2; asp = (W - PW) / H
+        hw = max((max(gx) - min(gx)) * 1.45, (max(gy) - min(gy)) * 1.6 * asp, 5.5) / 2
+        X0, X1, Y0, Y1 = _widen_to_land(cx - hw, cx + hw, cy - hw / asp, cy + hw / asp, need=0.06, max_w=30)
+    elif not d.get('bbox'):   # over open sea: zoom out (same centre) until coast / a country is in the picture (the owner 26 Oct 2026, RANGR91 off Ireland)
         if _carib(*track[-1]):   # islands never fill 40 % of the picture: that rule zoomed out to half the Americas. About 1,500 km across, wider only for the track or open sea
-            cx, cy, k = (X0 + X1) / 2, (Y0 + Y1) / 2, max(1, 14 / (X1 - X0))
+            cx, cy, k = (X0 + X1) / 2, (Y0 + Y1) / 2, max(1, 9 / (X1 - X0))
             X0, X1, Y0, Y1 = _widen_to_land(cx - (cx - X0) * k, cx + (X1 - cx) * k, cy - (cy - Y0) * k, cy + (Y1 - cy) * k, need=0.06, max_w=30)
         else:
             X0, X1, Y0, Y1 = _widen_to_land(X0, X1, Y0, Y1)
-    if near:   # widen just enough (same centre) to fit every numbered plane
+    if near and d.get('bbox'):   # widen just enough (same centre) to fit every numbered plane
         cx, cy = (X0 + X1) / 2, (Y0 + Y1) / 2; hw, hh = (X1 - X0) / 2, (Y1 - Y0) / 2; r = hw / hh
         for o in near:
             if o.get('_far'):
@@ -1129,7 +1136,7 @@ def draw(d):
             _bd, under = _d, c[0]
     if under:
         ux, uy = ends[1][0] + span * 0.022, ends[1][1] + span * 0.018
-        ax.text(ux, uy, under, color='#e6ebef', fontsize=12, fontweight='bold', ha='left', va='bottom', zorder=9, path_effects=halo)
+        ax.text(ux, uy, under, color='#e6ebef', fontsize=LAND_FS, fontweight='bold', ha='left', va='bottom', zorder=9, path_effects=halo)
         _block(ux + (len(under) * 8) / 2 * (X1 - X0) / ax.bbox.width, uy + span * 0.01, len(under) * 9 + 10, 22, False)
     shown, car = 0, _carib(*track[-1])
     ab = ax.get_window_extent()
@@ -1155,19 +1162,19 @@ def draw(d):
     # country names first, bright enough for a phone, on every map (the owner 26 Dec 2026 "Missing country names", "Save this overall")
     for n, spots in CARIB_NAMES if car else [(c[0], [(c[1], c[2])]) for c in COUNTRIES]:   # its usual place, else anywhere inside the visible part
         for x, y in [merc_xy(*q) for q in spots] + ([] if car else _name_spots(n, X0, X1, Y0, Y1)):
-            px, py = ax.transData.transform((x, y)); w = len(n) * 11 + 8
-            box = (px - w / 2, py - 11, px + w / 2, py + 11)
+            px, py = ax.transData.transform((x, y)); w = len(n) * 9 + 8
+            box = (px - w / 2, py - 9, px + w / 2, py + 9)
             if (box[0] < ab.x0 + 4 or box[2] > ab.x1 - 4 or py < ab.y0 + ab.height * 0.12 or py > ab.y1 - ab.height * 0.12
                     or any(not (box[2] < b[0] or box[0] > b[2] or box[3] < b[1] or box[1] > b[3]) for b in _PLACED)):
                 continue
             _PLACED.append(box)
-            ax.text(x, y, n, color='#d1dce7', fontsize=12, fontweight='bold', ha='center', va='center', zorder=5, path_effects=halo)
+            ax.text(x, y, n, color='#d1dce7', fontsize=LAND_FS, fontweight='bold', ha='center', va='center', zorder=5, path_effects=halo)
             break
     for n, lo, la, left in LABEL_PTS:
         if shown >= (14 if car else 24):
             break
         # a name that would run off the picture goes on the other side of its dot
-        (px, py), w = ax.transData.transform(merc_xy(lo, la)), len(n) * 8 + 12
+        (px, py), w = ax.transData.transform(merc_xy(lo, la)), len(n) * 6.5 + 12
         if py < ab.y0 + ab.height * 0.12:   # scale bar and altitude legend
             continue
         left = False if left and px - w < ab.x0 else True if not left and px + w > ab.x1 else left
@@ -1179,7 +1186,7 @@ def draw(d):
             base = n in BASES  # military bases: green triangle, cities: grey dot (the owner 24 Oct 2026)
             ax.plot(x, y, '^' if base else 'o', ms=6 if base else 3.5, color='#9dbb6b' if base else S['label'], markeredgecolor='#000000',
                     markeredgewidth=0.6 if base else 0, zorder=4)
-            ax.text(x - dx if left else x + dx, y + dx, n, color='#c5d9a5' if base else S['label'], fontsize=10.5, ha='right' if left else 'left',
+            ax.text(x - dx if left else x + dx, y + dx, n, color='#c5d9a5' if base else S['label'], fontsize=CITY_FS, ha='right' if left else 'left',
                     zorder=4, path_effects=halo)
     pts = [merc_xy(*p) for p in track]
     tx, ty = zip(*pts)
