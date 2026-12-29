@@ -1930,3 +1930,7 @@ date_utc,time_utc,kind,number,place,source,ref
 2026-12-28,21:01,air_defense,1,Omidiyeh,mahsa,
 2026-12-28,21:46,missile,1,Jask,mahsa,
 2026-12-28,22:20,missile,1,Jask,mahsa,
+2026-12-29,04:50,missile,1,Jask,mahsa,
+2026-12-29,05:06,air_defense,1,Omidiyeh,mahsa,
+2026-12-29,05:34,missile,1,Hendijan,mahsa,
+2026-12-29,05:56,missile,1,Qeshm,mahsa,
