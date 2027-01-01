@@ -24,6 +24,7 @@ KEEP_DAYS = 3
 # libacars decode_acars_apps (MIT, github.com/szpajder/libacars v2.2.1), built by the workflow: turns the binary FANS-1/A
 # CPDLC / ADS-C payloads (#MD/AA … .AT1. etc.) into readable text. Unset or missing = no decoding, archive runs as before.
 LA = os.environ.get('LIBACARS_DECODE', '')
+INI = re.compile(r'INI/ID\w+,[A-Z]+\d{1,4},\w{8,13}/.*?/AF[A-Z]{4},[A-Z]{4}/TD\d{6}')
 LA_NEED = re.compile(r'\.(AT1|CR1|CC1|DR1|ADS)\.')
 
 # ICAO address blocks (only used on military-flagged lists, so airliners of these countries never enter)
@@ -142,8 +143,10 @@ def main(d, backfill):
     if sent:
         # aircraft the bot sees flying now: every run. Recently heard but not flying now: once every 3 h (the first run
         # after 00/03/06… UTC) — each request covers the last 24 h, so nothing is missed (4 Nov 2026 perf: ~330 of 600 hexes)
+        # 1 Jan 2027: parked US aircraft are read every run too. Flight plans are sent 1-2 h BEFORE take-off; RCH248 filed
+        # 11:58 UTC and reached us at 13:18, after its planned take-off. ~300 more requests a run, ~28,000 a day of Pro's 50,000.
         if not (backfill or (now.hour % 3 == 0 and now.minute < 30)):
-            hexes = set()
+            hexes = {h for h in hexes if country(h) == 'US'}
         hexes |= set(sent)
     else:   # backup cron: no list from the bot
         live = get('https://api.adsb.lol/v2/mil') or {}
@@ -231,13 +234,15 @@ def latest(d, now):
         h = m.get('_hex') or ''
         x = per.setdefault(h, {'hex': h, 'country': country(h), 'tail': (m.get('airframe') or {}).get('tail') or m.get('tail') or '',
                                'type': (m.get('airframe') or {}).get('icaoType') or '', 'cs': '', 'n24': 0, 'last': m.get('timestamp'),
-                               'dest': None, 'dmsg': None, 'msgs': [], 'mission': '', 'gap': gap(h)})
+                               'dest': None, 'dmsg': None, 'msgs': [], 'mission': '', 'gap': gap(h), 'ini': None})
         x['n24'] += 1
         x['cs'] = x['cs'] or callsign(m.get('text'))
         # 22 Dec 2026 (RCH012, channel 20507): the bot only gets 3 messages per plane, so an older sign-on (callsign + mission) was lost. Hand it over with its time.
         c1, mi = callsign(m.get('text')), re.search(r'/ID\w+,([A-Z0-9]+),([A-Z0-9]{12})(?![A-Z0-9])', m.get('text') or '')
         if c1 and not x.get('id'): x['id'] = [c1, '', m.get('timestamp')]
         if mi and x.get('id') and not x['id'][1] and mi.group(1) == x['id'][0]: x['id'][1] = mi.group(2)
+        # newest filed plan with its planned take-off (INI … /AF<from>,<to>/TD<ddhhmm>): later messages push it out of msgs / dmsg (1 Jan 2027)
+        if not x['ini'] and INI.search(m.get('text') or ''): x['ini'] = {'timestamp': m.get('timestamp'), 'text': m['text'].strip()[:160]}
         if not x['mission']:
             mm = re.search(r'/ID\w+,[A-Z0-9]*,([A-Z0-9]{8,14})/', m.get('text') or '')
             if mm: x['mission'] = mm.group(1)
@@ -281,6 +286,7 @@ def selftest():
     latest(t, now)
     L = json.load(open(os.path.join(t, 'latest.json')))
     assert L['planes'][0]['dest']['to'] == 'ETAR' and L['planes'][0]['dmsg']['airframe']['tail'] == '96-0002' and L['planes'][0]['cs'] == 'RCH5040' and L['planes'][0]['country'] == 'US' and len(L['recent']) == 1
+    assert L['planes'][0]['ini']['text'].endswith('/TD211650')
     assert L['planes'][0]['mission'] == 'JBBGDR30D294' and L['planes'][0]['gap'] is None
     assert L['planes'][0]['id'] == ['RCH5040', 'JBBGDR30D294', now.isoformat()]
     with open(os.path.join(t, 'msgs', now.date().isoformat() + '.jsonl'), 'a') as f:
