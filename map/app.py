@@ -975,6 +975,20 @@ def _clean_track(raw):
     return [q for q in out if km(q) <= 3500]
 
 
+def _arc(a, b, n=48):
+    """Great-circle points between two (lon, lat) ends. Across the 180 line the longitudes run on, so the line never jumps."""
+    f = lambda q: (math.cos(math.radians(q[1])) * math.cos(math.radians(q[0])), math.cos(math.radians(q[1])) * math.sin(math.radians(q[0])), math.sin(math.radians(q[1])))
+    u, v = f(a), f(b); w = math.acos(max(-1, min(1, sum(x * y for x, y in zip(u, v)))))
+    if w < 1e-6: return [a, b]
+    out = []
+    for i in range(n + 1):
+        k0, k1 = math.sin((1 - i / n) * w) / math.sin(w), math.sin(i / n * w) / math.sin(w)
+        x, y, z = (k0 * m + k1 * o for m, o in zip(u, v))
+        lo = math.degrees(math.atan2(y, x))
+        if out: lo += 360 * round((out[-1][0] - lo) / 360)
+        out.append((lo, math.degrees(math.atan2(z, math.hypot(x, y)))))
+    return out
+
 def draw(d):
     t0 = time.time()
     _REQ.deadline = t0 + 12   # photos may use at most 12 s of the 30 s request
@@ -1021,6 +1035,12 @@ def draw(d):
                 route.append((rlo, rla, str(q[2])[:40] if len(q) > 2 and q[2] else ''))
         except (TypeError, ValueError, IndexError):
             pass
+    # filed: the plane is still parked (flight plan sent before take-off, the owner 1 Jan 2027 "should go out with a map"): great-circle line, both ends framed
+    arc = _arc(route[0][:2], route[-1][:2]) if d.get('filed') and len(route) >= 2 else []
+    if arc:
+        _xs, _ys = [q[0] for q in arc], [q[1] for q in arc]
+        _pw, _ph = (max(_xs) - min(_xs)) * 0.06, (max(_ys) - min(_ys)) * 0.06
+        d['bbox'] = [min(_xs) + _pw, min(_ys) + _ph, max(_xs) - _pw, max(_ys) - _ph]   # frame() widens by ZOOM
     if route and not d.get('bbox') and not d.get('others'):
         los = [q[0] for q in route] + [track[-1][0]]; las = [q[1] for q in route] + [track[-1][1]]
         cxr, cyr, hwr, hhr = (min(los) + max(los)) / 2, (min(las) + max(las)) / 2, (max(los) - min(los)) / 2 * 0.78, (max(las) - min(las)) / 2 * 0.78
@@ -1116,7 +1136,11 @@ def draw(d):
         _block(nx, ny, 60, 60, False)
     if len(route) >= 2:
         (ax0, ay0), (ax1, ay1) = merc_xy(route[0][0], route[0][1]), merc_xy(route[-1][0], route[-1][1])
-        ax.plot([ax0, ax1], [ay0, ay1], color='#ffffff', lw=1.4, alpha=0.55, ls=(0, (6, 4)), zorder=4.5)
+        if arc:
+            _p = [merc_xy(*q) for q in arc]
+            ax.plot([q[0] for q in _p], [q[1] for q in _p], color='#ffd34d', lw=2.4, ls=(0, (1, 1.6)), zorder=4.5)
+        else:
+            ax.plot([ax0, ax1], [ay0, ay1], color='#ffffff', lw=1.4, alpha=0.55, ls=(0, (6, 4)), zorder=4.5)
     for rlo, rla, rnm in route:
         rx, ry = merc_xy(rlo, rla)
         if not (X0 < rx < X1 and Y0 < ry < Y1):
@@ -1124,7 +1148,11 @@ def draw(d):
         if math.hypot(rx - merc_xy(*track[-1])[0], ry - merc_xy(*track[-1])[1]) < span * 0.04:
             continue   # the plane sits on this end already: its own tag and the name beside it say where it is
         ax.plot(rx, ry, 's', ms=8, color='#ffffff', markeredgecolor='#000000', markeredgewidth=0.8, zorder=8)
-        if rnm:
+        if rnm and arc:   # centred under its square, so a long name never runs off the picture
+            _hw = len(rnm) * 5.5 * (X1 - X0) / ax.bbox.width; _tx = min(max(rx, X0 + _hw), X1 - _hw)
+            ax.text(_tx, ry - span * 0.014, rnm, color='#ffd34d', fontsize=13, fontweight='bold', ha='center', va='top', zorder=8, path_effects=halo)
+            _block(_tx, ry - span * 0.01, len(rnm) * 11, 30, True)
+        elif rnm:
             ax.text(rx + span * 0.012, ry + span * 0.006, rnm, color='#ffffff', fontsize=12, fontweight='bold', ha='left', va='bottom', zorder=8, path_effects=halo)
             _block(rx + (len(rnm) * 8) / 2 * (X1 - X0) / ax.bbox.width, ry + span * 0.012, len(rnm) * 9 + 24, 30, False)
     # the city the plane is over is always named, beside the plane (the owner 26 Oct 2026: IRAN02 over Tehran showed no Tehran)
