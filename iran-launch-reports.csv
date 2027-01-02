@@ -2235,3 +2235,6 @@ date_utc,time_utc,kind,number,place,source,ref
 2027-01-02,03:24,missile,1,Malard,IranianMinds,35504
 2027-01-02,03:24,missile,1,Shiraz,IranianMinds,35504
 2027-01-02,03:24,missile,1,Zanjan,IranianMinds,35503
+2027-01-02,05:39,missile,1,Bidganeh,fighter_radar,150992
+2027-01-02,06:11,missile,1,Hendijan,mahsa,
+2027-01-02,06:26,drone,2,Ramhormoz,mahsa,
