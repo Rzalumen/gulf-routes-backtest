@@ -2269,3 +2269,9 @@ date_utc,time_utc,kind,number,place,source,ref
 2027-01-02,09:33,missile,2,Haftgel,shin,fromconflict_free
 2027-01-02,09:38,air_defense,1,Behbahan,mahsa,
 2027-01-02,09:39,air_defense,1,Sarbandar,shin,fromconflict_free
+2027-01-02,10:10,drone,2,Aghajari,mahsa,
+2027-01-02,10:15,drone,2,Omidiyeh,mahsa,
+2027-01-02,10:32,missile,1,Qeshm,mahsa,
+2027-01-02,11:02,missile,2,Hendijan,mahsa,
+2027-01-02,11:14,missile,2,Izeh,mahsa,
+2027-01-02,11:18,missile,1,Behbahan,mahsa,
