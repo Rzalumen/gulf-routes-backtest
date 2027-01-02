@@ -2379,3 +2379,8 @@ date_utc,time_utc,kind,number,place,source,ref
 2027-01-02,19:03,missile,1,Jask,mahsa,
 2027-01-02,19:06,air_defense,1,Omidiyeh,mahsa,
 2027-01-02,19:27,drone,2,Hendijan,mahsa,
+2027-01-02,19:35,missile,1,Not given,fighter_radar,151271
+2027-01-02,19:36,drone,2,Omidiyeh,mahsa,
+2027-01-02,19:39,drone,2,Aghajari,mahsa,
+2027-01-02,19:45,drone,2,Behbahan,mahsa,
+2027-01-02,19:45,missile,1,Bidganeh,mahsa,
