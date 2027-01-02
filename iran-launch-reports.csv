@@ -2293,3 +2293,5 @@ date_utc,time_utc,kind,number,place,source,ref
 2027-01-02,12:37,missile,1,Not given,GenVNews,37273
 2027-01-02,13:02,missile,1,Jask,mahsa,
 2027-01-02,13:03,missile,4,Lar,fighter_radar,151160
+2027-01-02,13:14,missile,2,Jask,mahsa,
+2027-01-02,13:14,drone,2,Behbahan,mahsa,
