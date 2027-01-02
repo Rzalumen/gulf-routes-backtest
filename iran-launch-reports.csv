@@ -2202,3 +2202,5 @@ date_utc,time_utc,kind,number,place,source,ref
 2027-01-02,01:37,missile,1,Yazd,mahsa,
 2027-01-02,02:46,missile,1,Isfahan,mahsa,
 2027-01-02,02:53,air_defense,1,Tehran,mahsa,
+2027-01-02,03:01,missile,1,Kerman,shin,fromconflict_free
+2027-01-02,03:25,air_defense,1,Tehran,mahsa,
