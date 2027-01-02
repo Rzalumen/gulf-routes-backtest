@@ -2362,3 +2362,6 @@ date_utc,time_utc,kind,number,place,source,ref
 2027-01-02,16:39,missile,2,Ramhormoz,mahsa,
 2027-01-02,16:49,missile,1,Omidiyeh,mahsa,
 2027-01-02,16:54,missile,1,Hendijan,mahsa,
+2027-01-02,17:05,missile,2,Behbahan,mahsa,
+2027-01-02,17:05,drone,2,Jolfa,mahsa,
+2027-01-02,17:08,missile,1,Khorramabad,mahsa,
