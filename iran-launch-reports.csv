@@ -2248,3 +2248,24 @@ date_utc,time_utc,kind,number,place,source,ref
 2027-01-02,07:02,missile,3,Not given,IRAN_DIDEHBAN,3646
 2027-01-02,07:03,missile,1,Zanjan,warroom,31667
 2027-01-02,07:07,missile,1,Hamadan,fighter_radar,151027
+2027-01-02,07:15,missile,1,Jask,mahsa,
+2027-01-02,07:15,missile,1,Not given,AMK_Mapping,43109
+2027-01-02,07:27,missile,1,Not given,AMK_Mapping,43114
+2027-01-02,07:34,missile,2,Not given,AjaNews,530317
+2027-01-02,07:43,missile,3,Omidiyeh,mamlekate,105966
+2027-01-02,08:16,missile,3,Ramhormoz,mahsa,
+2027-01-02,08:27,drone,2,Ramhormoz,mahsa,
+2027-01-02,08:40,missile,2,Hendijan,mahsa,
+2027-01-02,08:50,air_defense,1,Behbahan,mahsa,
+2027-01-02,08:58,drone,2,Behbahan,mahsa,
+2027-01-02,09:03,drone,2,Hendijan,mahsa,
+2027-01-02,09:13,air_defense,1,Ramhormoz,mahsa,
+2027-01-02,09:18,missile,1,Khorramabad,mahsa,
+2027-01-02,09:24,missile,4,Omidiyeh,mahsa,
+2027-01-02,09:27,missile,2,Urmia,mahsa,
+2027-01-02,09:29,missile,1,Khorramabad,mahsa,
+2027-01-02,09:31,missile,1,Jahrom,mahsa,
+2027-01-02,09:33,missile,1,Jask,mahsa,
+2027-01-02,09:33,missile,2,Haftgel,shin,fromconflict_free
+2027-01-02,09:38,air_defense,1,Behbahan,mahsa,
+2027-01-02,09:39,air_defense,1,Sarbandar,shin,fromconflict_free
