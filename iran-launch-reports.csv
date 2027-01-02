@@ -2336,3 +2336,5 @@ date_utc,time_utc,kind,number,place,source,ref
 2027-01-02,14:38,missile,2,Omidiyeh,mahsa,
 2027-01-02,14:40,air_defense,1,Dezful,mahsa,
 2027-01-02,14:40,air_defense,1,Qeshm,mahsa,
+2027-01-02,14:44,air_defense,1,Not given,mahsa,
+2027-01-02,14:50,missile,1,Sanandaj,mahsa,
