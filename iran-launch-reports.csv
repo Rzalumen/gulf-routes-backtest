@@ -2347,3 +2347,5 @@ date_utc,time_utc,kind,number,place,source,ref
 2027-01-02,15:37,missile,1,Jask,mahsa,
 2027-01-02,15:42,missile,1,Isfahan,mahsa,
 2027-01-02,15:44,air_defense,1,Ramhormoz,mahsa,
+2027-01-02,15:50,air_defense,1,Behbahan,mahsa,
+2027-01-02,15:59,drone,1,Omidiyeh,mahsa,
