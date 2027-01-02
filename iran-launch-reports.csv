@@ -2238,3 +2238,8 @@ date_utc,time_utc,kind,number,place,source,ref
 2027-01-02,05:39,missile,1,Bidganeh,fighter_radar,150992
 2027-01-02,06:11,missile,1,Hendijan,mahsa,
 2027-01-02,06:26,drone,2,Ramhormoz,mahsa,
+2027-01-02,00:00,missile,1,Urmia,m_Mahdibaba,148281
+2027-01-02,02:22,missile,1,Not given,AMK_Mapping,42959
+2027-01-02,04:24,missile,1,Not given,AMK_Mapping,43046
+2027-01-02,05:28,missile,6,Not given,AMK_Mapping,43079
+2027-01-02,05:48,missile,2,Not given,AMK_Mapping,43080
