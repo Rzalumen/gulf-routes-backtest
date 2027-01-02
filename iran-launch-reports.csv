@@ -2356,3 +2356,6 @@ date_utc,time_utc,kind,number,place,source,ref
 2027-01-02,16:12,drone,1,Hendijan,mahsa,
 2027-01-02,16:14,missile,1,Jask,mahsa,
 2027-01-02,16:16,drone,1,Omidiyeh,mahsa,
+2027-01-02,16:20,drone,2,Ramshir,mahsa,
+2027-01-02,16:28,missile,1,Not given,raknetoooooo,95070
+2027-01-02,16:30,air_defense,1,Abadan,mahsa,
