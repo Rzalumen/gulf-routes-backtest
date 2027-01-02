@@ -2349,3 +2349,10 @@ date_utc,time_utc,kind,number,place,source,ref
 2027-01-02,15:44,air_defense,1,Ramhormoz,mahsa,
 2027-01-02,15:50,air_defense,1,Behbahan,mahsa,
 2027-01-02,15:59,drone,1,Omidiyeh,mahsa,
+2027-01-02,16:03,missile,2,Jask,mahsa,
+2027-01-02,16:05,missile,1,Not given,pm_afshaa,107278
+2027-01-02,16:06,drone,2,Aghajari,mahsa,
+2027-01-02,16:09,air_defense,1,Shushtar,mahsa,
+2027-01-02,16:12,drone,1,Hendijan,mahsa,
+2027-01-02,16:14,missile,1,Jask,mahsa,
+2027-01-02,16:16,drone,1,Omidiyeh,mahsa,
