@@ -2389,3 +2389,9 @@ date_utc,time_utc,kind,number,place,source,ref
 2027-01-02,19:59,air_defense,1,Ahvaz,mahsa,
 2027-01-02,20:17,air_defense,1,Not given,mahsa,
 2027-01-02,20:21,missile,1,Not given,Realtimesecurity1,109554
+2027-01-02,20:25,missile,1,Kermanshah,rnintel,71154
+2027-01-02,20:25,missile,1,Darab,iliaen,4831
+2027-01-02,20:27,missile,2,Hendijan,mahsa,
+2027-01-02,20:31,missile,2,Behbahan,mahsa,
+2027-01-02,20:36,missile,1,Omidiyeh,mahsa,
+2027-01-02,20:37,missile,1,Not given,pkpoi,145029
