@@ -2243,3 +2243,8 @@ date_utc,time_utc,kind,number,place,source,ref
 2027-01-02,04:24,missile,1,Not given,AMK_Mapping,43046
 2027-01-02,05:28,missile,6,Not given,AMK_Mapping,43079
 2027-01-02,05:48,missile,2,Not given,AMK_Mapping,43080
+2027-01-02,05:40,missile,3,Not given,up_millersisraelvgaza,335732
+2027-01-02,06:33,missile,1,Not given,AMK_Mapping,43087
+2027-01-02,07:02,missile,3,Not given,IRAN_DIDEHBAN,3646
+2027-01-02,07:03,missile,1,Zanjan,warroom,31667
+2027-01-02,07:07,missile,1,Hamadan,fighter_radar,151027
