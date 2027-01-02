@@ -2290,3 +2290,6 @@ date_utc,time_utc,kind,number,place,source,ref
 2027-01-02,12:13,drone,2,Omidiyeh,mahsa,
 2027-01-02,12:17,drone,2,Omidiyeh,mahsa,
 2027-01-02,12:21,missile,1,Jask,mahsa,
+2027-01-02,12:37,missile,1,Not given,GenVNews,37273
+2027-01-02,13:02,missile,1,Jask,mahsa,
+2027-01-02,13:03,missile,4,Lar,fighter_radar,151160
